@@ -1,94 +1,114 @@
-param (
-    # 要套用的 Preset 名稱，例如 bug-fix、new-feature、sql-change、system-design、review-lite。
+﻿param (
     [Parameter(Mandatory = $true)]
     [string]$Preset,
 
-    # 實際開發專案的根目錄。
     [Parameter(Mandatory = $true)]
     [string]$ProjectPath
 )
 
-# 取得目前 apply-preset.ps1 所在的 tools 資料夾。
-$ToolsPath = $PSScriptRoot
+$ErrorActionPreference = 'Stop'
+$PlaybookRoot = Split-Path -Parent $PSScriptRoot
+$Project = Get-Item -LiteralPath $ProjectPath -Force
+if (-not $Project.PSIsContainer) { throw "Project must be a directory: $ProjectPath" }
+$ProjectRoot = $Project.FullName
+$PresetPath = Join-Path $PlaybookRoot "presets/$Preset.md"
+$SecuritySource = Join-Path $PlaybookRoot 'docs/security'
+$Target = Join-Path $ProjectRoot '.ai-rules'
+$Work = Join-Path $ProjectRoot '.ai-rules.sync'
+$Stage = Join-Path $Work 'new'
+$Previous = Join-Path $Work 'previous'
+$Marker = Join-Path $Work 'owner'
+$Owner = 'AI-Developer-Playbook snapshot v1'
 
-# Playbook 根目錄位於 tools 的上一層。
-$PlaybookPath = Split-Path -Parent $ToolsPath
-
-# 組出 Preset 檔案完整路徑。
-$PresetPath = Join-Path $PlaybookPath "presets\$Preset.md"
-
-# Project 中實際載入 AI 規則的位置。
-$TargetRulesPath = Join-Path $ProjectPath ".ai-rules"
-
-# 檢查 Preset 是否存在。
-if (-not (Test-Path $PresetPath)) {
-    throw "找不到 Preset：$PresetPath"
+function Test-SnapshotDirectory([string]$Path, [string]$Parent) {
+    if (-not (Test-Path -LiteralPath $Path)) { return $false }
+    $Item = Get-Item -LiteralPath $Path -Force
+    if (-not $Item.PSIsContainer -or $Item.Parent.FullName -ne $Parent -or
+        ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unexpected snapshot directory: $Path"
+    }
+    return $true
 }
 
-# 檢查 Project 是否存在，避免輸入錯誤路徑後建立到錯誤位置。
-if (-not (Test-Path $ProjectPath)) {
-    throw "找不到 Project：$ProjectPath"
-}
-
-# 讀取 Preset 全部內容。
-$PresetContent = Get-Content -Path $PresetPath -Encoding UTF8
-
-# 從 Preset 中抓出類似 `agents/core.md` 的規則路徑。
-$AgentFiles = foreach ($Line in $PresetContent) {
-    if ($Line -match '`(agents\/[^`]+\.md)`') {
-        # 將 Markdown 中的 / 轉成 Windows 路徑格式。
-        $Matches[1].Replace('/', '\')
+function Remove-WorkDirectory([string]$Path) {
+    if ($Path -notin @($Stage, $Previous)) { throw "Unexpected working path: $Path" }
+    if (Test-SnapshotDirectory $Path $Work) {
+        [IO.Directory]::Delete($Path, $true)
     }
 }
 
-# 移除重複規則。
-$AgentFiles = $AgentFiles | Sort-Object -Unique
-
-# 如果完全沒有找到 agents 規則，代表 Preset 格式可能有問題。
-if (-not $AgentFiles) {
-    throw "Preset 中沒有找到任何 agents/*.md 規則：$PresetPath"
+function Confirm-Copy([string]$Source, [string]$Copy) {
+    if ((Get-FileHash -LiteralPath $Source -Algorithm SHA256).Hash -ne
+        (Get-FileHash -LiteralPath $Copy -Algorithm SHA256).Hash) {
+        throw "Snapshot copy differs from source: $Source"
+    }
 }
 
-# 確認資安規則來源存在，再重建 Snapshot。
-$SecuritySource = Join-Path $PlaybookPath 'docs/security'
-$SecurityIndex = Join-Path $SecuritySource 'README.md'
-if (-not (Test-Path -LiteralPath $SecurityIndex -PathType Leaf)) {
-    throw "Security workflow index missing: $SecurityIndex"
-}
+# One writer per project. Closing the handle releases the lock even if this process exits.
+$LockPath = Join-Path $ProjectRoot '.ai-rules.sync.lock'
+$Lock = [IO.FileStream]::new($LockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAccess]::ReadWrite,
+    [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose)
+$Owned = $false
+try {
+    if (Test-SnapshotDirectory $Work $ProjectRoot) {
+        if (-not [IO.File]::Exists($Marker) -or [IO.File]::ReadAllText($Marker) -ne $Owner) {
+            throw "Snapshot workspace has an unknown owner: $Work"
+        }
+    } else {
+        [IO.Directory]::CreateDirectory($Work) | Out-Null
+        [IO.File]::WriteAllText($Marker, $Owner)
+    }
+    $Owned = $true
 
-# 如果舊的 .ai-rules 已存在，先整個清除，避免上一個 Preset 的規則殘留。
-if (Test-Path $TargetRulesPath) {
-    Remove-Item -Path $TargetRulesPath -Recurse -Force
-}
+    # A process may have stopped between the two directory renames.
+    $HasTarget = Test-SnapshotDirectory $Target $ProjectRoot
+    if (Test-SnapshotDirectory $Previous $Work) {
+        if ($HasTarget) { Remove-WorkDirectory $Previous }
+        else { [IO.Directory]::Move($Previous, $Target) }
+    }
+    Remove-WorkDirectory $Stage
+    [IO.Directory]::CreateDirectory($Stage) | Out-Null
 
-# 建立新的 .ai-rules。
-New-Item -Path $TargetRulesPath -ItemType Directory -Force | Out-Null
-
-foreach ($AgentFile in $AgentFiles) {
-    # Playbook 中來源規則的完整路徑。
-    $SourceFile = Join-Path $PlaybookPath $AgentFile
-
-    # 只取檔案名稱，例如 agents\core.md → core.md。
-    $FileName = Split-Path -Path $AgentFile -Leaf
-
-    # Project 中的目的檔案位置。
-    $DestinationFile = Join-Path $TargetRulesPath $FileName
-
-    # 確認來源規則真的存在。
-    if (-not (Test-Path $SourceFile)) {
-        throw "Preset 引用了不存在的規則：$SourceFile"
+    $AgentFiles = foreach ($Line in (Get-Content -LiteralPath $PresetPath -Encoding UTF8)) {
+        if ($Line -match '`(agents/[^`]+\.md)`') { $Matches[1] }
+    }
+    $AgentFiles = @($AgentFiles | Sort-Object -Unique)
+    if (-not $AgentFiles.Count) { throw "No agent rules in preset: $PresetPath" }
+    foreach ($AgentFile in $AgentFiles) {
+        $Source = Join-Path $PlaybookRoot $AgentFile
+        $Copy = Join-Path $Stage (Split-Path -Leaf $AgentFile)
+        Copy-Item -LiteralPath $Source -Destination $Copy -Force
+        Confirm-Copy $Source $Copy
     }
 
-    # 將本次需要的規則複製到 Project。
-    Copy-Item -Path $SourceFile -Destination $DestinationFile -Force
+    if (-not (Test-Path -LiteralPath (Join-Path $SecuritySource 'README.md') -PathType Leaf)) {
+        throw "Security workflow index missing: $SecuritySource"
+    }
+    $SecurityCopy = Join-Path $Stage 'security'
+    Copy-Item -LiteralPath $SecuritySource -Destination $SecurityCopy -Recurse -Force
+    foreach ($File in (Get-ChildItem -LiteralPath $SecuritySource -File -Recurse -Force)) {
+        $Relative = $File.FullName.Substring($SecuritySource.Length + 1)
+        Confirm-Copy $File.FullName (Join-Path $SecurityCopy $Relative)
+    }
 
-    Write-Host "載入規則：$FileName"
+    if (Test-SnapshotDirectory $Target $ProjectRoot) { [IO.Directory]::Move($Target, $Previous) }
+    [IO.Directory]::Move($Stage, $Target)
+} finally {
+    try {
+        if ($Owned) {
+            if (Test-SnapshotDirectory $Previous $Work) {
+                if (Test-SnapshotDirectory $Target $ProjectRoot) { Remove-WorkDirectory $Previous }
+                else { [IO.Directory]::Move($Previous, $Target) }
+            }
+            Remove-WorkDirectory $Stage
+            if (@([IO.Directory]::GetFileSystemEntries($Work)).Count -eq 1) {
+                [IO.File]::Delete($Marker)
+                [IO.Directory]::Delete($Work)
+            }
+        }
+    } finally {
+        $Lock.Dispose()
+    }
 }
-
-$SecurityDestination = Join-Path $TargetRulesPath 'security'
-Copy-Item -LiteralPath $SecuritySource -Destination $SecurityDestination -Recurse -Force -ErrorAction Stop
-
-Write-Host ""
 Write-Host "Preset 套用完成：$Preset"
-Write-Host "Project：$ProjectPath"
-Write-Host "Rules：$TargetRulesPath"
+Write-Host "Rules：$Target"

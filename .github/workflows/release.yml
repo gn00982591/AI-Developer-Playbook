@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
 
 concurrency:
   group: playbook-releases
@@ -22,7 +24,7 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      - name: Publish main pushes and update CHANGELOG.md
+      - name: Reconcile main pushes, changelog entries and release packages
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/publish_releases.py

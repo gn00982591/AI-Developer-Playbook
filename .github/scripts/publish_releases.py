@@ -1,6 +1,7 @@
 """Publish one Playbook release per push to main, including PR merges."""
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -8,6 +9,9 @@ import subprocess
 import sys
 from datetime import datetime
 from pathlib import Path
+from tempfile import TemporaryDirectory, TemporaryFile
+from urllib.parse import urlencode
+from zipfile import ZipFile
 from zoneinfo import ZoneInfo
 
 
@@ -18,6 +22,7 @@ BASE_TAG = "v0.40"
 TAG = re.compile(r"v(\d+)\.(\d+)(?:\.(\d+))?")
 HEADING = re.compile(r"^## (v\d+\.\d+(?:\.\d+)?) - \d{4}-\d{2}-\d{2}[ \t]*$", re.M)
 LOG_COMMIT = "Record published Playbook versions [release-log]"
+LOG_EMAIL = "41898282+github-actions[bot]@users.noreply.github.com"
 
 
 def output(*args):
@@ -48,10 +53,18 @@ def version_tags():
     return by_commit
 
 
+def activity_heads(branch):
+    query = urlencode({"ref": f"refs/heads/{branch}", "per_page": 100})
+    path = f"repos/{REPO}/activity?{query}"
+    pushed = '.[] | select(.activity_type | IN("push", "pr_merge", "merge_queue_merge", "force_push")) | .after'
+    return set(output("gh", "api", "--paginate", path, "--jq", pushed).splitlines())
+
+
 def push_heads():
     # A single push may contain several commits. Only the final SHA of each push gets a version.
     path = f"repos/{REPO}/actions/workflows/release.yml/runs?branch=main&event=push&per_page=100"
     heads = set(output("gh", "api", "--paginate", path, "--jq", ".workflow_runs[].head_sha").splitlines())
+    heads.update(activity_heads("main"))
     if os.environ["GITHUB_EVENT_NAME"] == "push":
         heads.add(os.environ["GITHUB_SHA"])
     return heads
@@ -61,9 +74,9 @@ def release_title(tag):
     return f"AI-Developer-Playbook {tag}"
 
 
-def sync_release_titles():
-    """Update version-only titles and return the tags of published releases."""
-    published = set()
+def published_releases():
+    """Collect stable releases and their assets, updating older version-only titles."""
+    published = {}
     page = 1
     while True:
         releases = api(f"releases?per_page=100&page={page}")
@@ -71,7 +84,7 @@ def sync_release_titles():
             if release["draft"] or release["prerelease"]:
                 continue
             tag = release["tag_name"]
-            published.add(tag)
+            published[tag] = release
             if TAG.fullmatch(tag) and release["name"] in (None, "", tag):
                 title = release_title(tag)
                 api(f"releases/{release['id']}", method="PATCH", data={"name": title})
@@ -86,12 +99,12 @@ def release_notes(tag, sha, previous_tag, previous_sha):
         "tag_name": tag, "target_commitish": sha, "previous_tag_name": previous_tag,
     })["body"].strip()
     pulls = set(re.findall(r"/pull/(\d+)\b", generated))
-    commits = output("git", "log", "--first-parent", "--reverse", "--format=%H%x09%an%x09%s",
+    commits = output("git", "log", "--first-parent", "--reverse", "--format=%H%x09%ae%x09%s",
                      f"{previous_sha}..{sha}")
     direct = []
     for line in commits.splitlines():
-        commit, author, subject = line.split("\t", 2)
-        if author == "github-actions[bot]" and subject == LOG_COMMIT:
+        commit, email, subject = line.split("\t", 2)
+        if (email, subject) == (LOG_EMAIL, LOG_COMMIT):
             continue
         pull = re.search(r"^Merge pull request #(\d+)\b|\(#(\d+)\)$", subject)
         if pull and (pull[1] or pull[2]) in pulls:
@@ -128,37 +141,82 @@ def record_releases(releases):
         for release in releases:
             text = add_entry(text, release)
         if text == original:
-            return
+            return text
         try:
             api(path, method="PUT", data={
                 "branch": "main", "sha": file["sha"], "message": LOG_COMMIT,
                 "content": base64.b64encode(text.encode("utf-8")).decode("ascii"),
             })
-            return
+            return text
         except subprocess.CalledProcessError as error:
             if attempt == 2 or "HTTP 409" not in (error.stderr or ""):
                 raise
             # A concurrent edit won. Re-read main and insert only the still-missing entries.
 
 
+def changelog_through(text, tag):
+    headings = list(HEADING.finditer(text))
+    for heading in headings:
+        if heading[1] == tag:
+            return text[:headings[0].start()] + text[heading.start():]
+    raise ValueError(f"Missing {tag} section in the recorded CHANGELOG.md")
+
+
+def build_package(path, sha, changelog):
+    prefix = path.stem + "/"
+    log_path = prefix + "CHANGELOG.md"
+    with TemporaryFile() as snapshot:
+        subprocess.run(["git", "archive", "--format=zip", f"--prefix={prefix}", sha],
+                       stdout=snapshot, check=True)
+        with ZipFile(snapshot) as source, ZipFile(path, "w") as package:
+            source.getinfo(log_path)
+            for member in source.infolist():
+                data = changelog.encode("utf-8") if member.filename == log_path else source.read(member)
+                package.writestr(member, data)
+
+
+def upload_package(sha, release, changelog, name, replace_incomplete):
+    tag = release["tag_name"]
+    contents = changelog_through(changelog, tag)
+    with TemporaryDirectory() as temp:
+        path = Path(temp) / name
+        build_package(path, sha, contents)
+        upload = ["gh", "release", "upload", tag, str(path), "--repo", REPO]
+        if replace_incomplete:
+            upload.append("--clobber")
+        subprocess.run(upload, check=True)
+        received = Path(temp) / "downloaded.zip"
+        subprocess.run(["gh", "release", "download", tag, "--repo", REPO, "--pattern", name,
+                        "--output", str(received)], check=True)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if hashlib.sha256(received.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"Downloaded asset differs from {name}")
+        print(f"Verified {name} sha256={digest}", flush=True)
+
+
 def main():
     subprocess.run(["git", "merge-base", "--is-ancestor", PUSH_CUTOVER, "HEAD"], check=True)
-    history = output("git", "rev-list", "--first-parent", "--reverse", f"{PUSH_CUTOVER}..HEAD").splitlines()
+    commits = output("git", "log", "--first-parent", "--reverse", "--format=%H%x09%ae%x09%s",
+                     f"{PUSH_CUTOVER}..HEAD")
+    history = []
+    for line in commits.splitlines():
+        sha, email, subject = line.split("\t", 2)
+        if (email, subject) != (LOG_EMAIL, LOG_COMMIT):
+            history.append(sha)
     heads = push_heads()
     tags = version_tags()
     highest = max(map(version, tags.values()))
     previous_tag = BASE_TAG
     previous_sha = output("git", "rev-parse", BASE_TAG + "^{commit}").strip()
-    published = sync_release_titles()
+    published = published_releases()
     logged = set(HEADING.findall(Path("CHANGELOG.md").read_text(encoding="utf-8")))
     latest_position = max((i for i, sha in enumerate(history) if tags.get(sha) in published), default=-1)
     pending_entries = []
+    pending_packages = []
 
     for position, sha in enumerate(history):
         tag = tags.get(sha)
-        if sha not in heads or (tag in published and tag in logged):
-            if tag in published:
-                previous_tag, previous_sha = tag, sha
+        if sha not in heads and tag not in published:
             continue
 
         if not tag:
@@ -167,24 +225,30 @@ def main():
             # Reserve the version on the exact push target, so retries reuse it after a partial failure.
             api("git/refs", method="POST", data={"ref": f"refs/tags/{tag}", "sha": sha})
 
-        if tag in published:
-            release = api(f"releases/tags/{tag}")
-        else:
+        release = published.get(tag)
+        if release is None:
             notes = release_notes(tag, sha, previous_tag, previous_sha)
             release = api("releases", method="POST", data={
                 "tag_name": tag, "target_commitish": sha, "name": release_title(tag), "body": notes,
                 "draft": False, "prerelease": False, "make_latest": "true" if position >= latest_position else "false",
             })
-            published.add(tag)
+            published[tag] = release
             latest_position = max(position, latest_position)
             print(f"Published {tag} for {sha}: {release['html_url']}", flush=True)
-        pending_entries.append(release)
+        if tag not in logged:
+            pending_entries.append(release)
+        name = f"AI-Developer-Playbook-{tag}.zip"
+        asset = next((item for item in release["assets"] if item["name"] == name), None)
+        if not asset or asset["state"] != "uploaded" or not asset["size"]:
+            pending_packages.append((sha, release, name, asset is not None))
         previous_tag, previous_sha = tag, sha
 
-    if pending_entries:
-        record_releases(pending_entries)
+    if pending_entries or pending_packages:
+        changelog = record_releases(pending_entries)
+        for sha, release, name, incomplete in pending_packages:
+            upload_package(sha, release, changelog, name, incomplete)
     else:
-        print("All main pushes are already published and recorded.")
+        print("All main pushes, changelog entries and release packages are up to date.")
 
 
 if __name__ == "__main__":
