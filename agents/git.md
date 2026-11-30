@@ -14,10 +14,10 @@
 
 ## AI Developer Playbook 版次管理
 
-正式更新時，將版本號、日期與更新摘要寫入 `CHANGELOG.md`，與本次變更一同提交。同步至 GitHub 後，核對 `main` 上的提交與版次紀錄。
+將已確認的變更推送或合併至 `main` 即觸發正式發布。一次推送內含多筆提交時，整批發一版，Tag 指向該次推送最後一筆提交。PR 合併使用進入 `main` 的提交。從 v0.40 的下一版開始，GitHub Actions 自動遞增次版號，例如 v0.40 → v0.41 → v0.42。
 
-自 v0.40 起，在 `CHANGELOG.md` 新增正式版次標題，例如 `## v0.41 - 2026-12-01`。版號沿用 `v主版.次版`，需要時可加修訂號。該節填寫這版的變更與驗證，連同實作提交至 `main`。
+[發布工作流程](../.github/workflows/release.yml) 會用 GitHub 產生的 PR 發布說明與直接提交的摘要公開發布，再將版號、台灣日期、說明及 Release 連結寫入 `CHANGELOG.md`。提交訊息及 PR 標題應能說明修改目的。驗證結果以實際執行紀錄為準。
 
-[Publish Playbook releases](../.github/workflows/release.yml) 會在 `main` 的變更紀錄或發布流程更新時執行。它從 v0.40 起補齊尚缺的正式 Release，在該版首次進入 `main` 的提交建立同名 Tag，並以該次提交的版本章節作為公開說明。已公開的版本可直接沿用。現有同名 Tag 若指向不同提交，工作流程會回報衝突。
+發布工作依序處理 `main` 的推送，重跑時沿用同一提交已建立的 Tag 與 Release。回寫變更紀錄使用此工作流程的 `GITHUB_TOKEN`，同一版只記錄一次。若中斷，可到 [Publish Playbook releases](https://github.com/gn00982591/AI-Developer-Playbook/actions/workflows/release.yml) 選擇 **Run workflow**、分支 `main`，接續尚未完成的發布或回寫。
 
-發布後從 [Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases) 核對版號、Tag 的提交與發布說明。若上次中斷，可到 [Publish Playbook releases](https://github.com/gn00982591/AI-Developer-Playbook/actions/workflows/release.yml) 選擇 **Run workflow**，指定 `main` 以接續發布。
+交付前從 [Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases) 核對公開版號與 Tag 提交，再從 `main` 回讀對應的 `CHANGELOG.md` 章節。
