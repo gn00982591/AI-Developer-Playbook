@@ -18,6 +18,8 @@
 
 [發布工作流程](../.github/workflows/release.yml) 會用 GitHub 產生的 PR 發布說明與直接提交的摘要公開發布，再將版號、台灣日期、說明及 Release 連結寫入 `CHANGELOG.md`。提交訊息及 PR 標題應能說明修改目的。驗證結果以實際執行紀錄為準。
 
-發布工作依序處理 `main` 的推送，重跑時沿用同一提交已建立的 Tag 與 Release。回寫變更紀錄使用此工作流程的 `GITHUB_TOKEN`，同一版只記錄一次。若中斷，可到 [Publish Playbook releases](https://github.com/gn00982591/AI-Developer-Playbook/actions/workflows/release.yml) 選擇 **Run workflow**、分支 `main`，接續尚未完成的發布或回寫。
+每次執行會核對 `main` 的分支活動、推送工作紀錄與既有 Tag。含多個提交的推送只取最後一筆，PR 合併取實際進入 `main` 的提交。Actions 自己回寫 `CHANGELOG.md` 的提交略過。若某次推送跳過 CI，下一次推送或每小時的排程會核對並補發。要立即核對，可到 [Publish Playbook releases](https://github.com/gn00982591/AI-Developer-Playbook/actions/workflows/release.yml) 選擇 **Run workflow**，分支選 `main`。重跑會接續缺少的 Release、變更紀錄或版本包。
+
+自 v0.41 起，每個 Release 的 **Assets** 提供 `AI-Developer-Playbook-vX.Y.zip`，其中 `vX.Y` 是實際 Tag。檔案來自該 Tag，包內 `CHANGELOG.md` 收錄至該版為止。GitHub 內建的 **Source code** 反映 Tag 當下的提交，當版發布說明在後續提交才寫回。
 
 交付前從 [Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases) 核對公開版號與 Tag 提交，再從 `main` 回讀對應的 `CHANGELOG.md` 章節。

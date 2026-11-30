@@ -105,7 +105,7 @@ Profile: call-chain
 - Test Result。
 - Output Requirements。
 
-只補讀該 Stage 缺少的輸入，依其完成條件交付。單獨指定探索時可交付 Findings，指定審查時可交付審查結論。任務或 Preset 還有要求的 Review 待做時才接續。
+只補讀該 Stage 缺少的輸入，依其完成條件交付。單獨指定探索時可交付 Findings，指定審查時可交付審查結論。直接指定 `apply` 或 `sql` 若已修改實作，依[現行流程](Workflow.md)核對既有驗證證據、補驗或記錄阻礙。任務或 Preset 還有要求的 Review 待做時才接續。
 
 ## 4. 多個 Stage 串接
 

@@ -13,9 +13,9 @@
 ↓
 解析其中引用的 agents/*.md
 ↓
-清除目標 Project/.ai-rules/
+在同一專案的暫存目錄複製 Preset 規則與共用 security/ 目錄
 ↓
-複製 Preset 規則與共用 security/ 目錄
+逐檔核對內容後替換 Project/.ai-rules/
 ```
 
 Project 的 `AGENTS.md` 不會被修改。
@@ -63,7 +63,7 @@ Project/
    └─ token-saving.md
 ```
 
-切換成 `system-design` 後，工具會先清除舊 `.ai-rules/`，再建立：
+切換成 `system-design` 並成功同步後，`.ai-rules/` 的規則如下。
 
 ```text
 .ai-rules/
@@ -109,13 +109,13 @@ AGENTS.md
 同步完成後，在任務開始時使用：
 
 ```text
-請先讀取專案根目錄 AGENTS.md，再讀取 .ai-rules/ 內的規則檔。
-本次只使用這些規則處理任務，不要重新掃描中央 Playbook。
+先讀專案根目錄 AGENTS.md，優先從 .ai-rules/ 載入本階段需要的規則。
+缺少模組時，從已安裝的 .agents/AI-Developer-Playbook/agents/ 補讀同名規則，沿用目前任務的 Findings 與驗證結果。
 ```
 
 ## 注意事項
 
-- 工具會刪除目標 Project 既有的 `.ai-rules/` 後重建。
+- 新快照在同一專案內建好並逐檔核對後才替換舊版。缺檔或複製失敗時沿用原快照。若程序在更換目錄的途中中止，重新執行原同步指令即可復原並續作。
 - 不要在 `.ai-rules/` 放需要永久保存的手動內容。
 - Preset 必須以 Markdown code reference 的方式列出 `agents/*.md`，工具才會解析到。
 - 若 Preset 引用不存在的 Agent 規則，工具會停止並顯示錯誤。

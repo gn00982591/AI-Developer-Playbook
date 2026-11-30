@@ -37,8 +37,8 @@ PowerShell 範例請先進入 `D:\WorkGit\YFYTMSWeb\.agents\AI-Developer-Playboo
 
 - 讀取 `presets/<preset>.md`。
 - 找出其中引用的 `agents/*.md`。
-- 清除目標 Project 既有 `.ai-rules/`。
-- 只複製本次 Preset 需要的規則。
+- 在同一專案的暫存目錄複製本次 Preset 規則與共用 `security/`，逐檔核對後才替換 `.ai-rules/`。
+- 若缺檔或複製失敗，原快照仍可使用。程序在替換途中中止時，重跑原指令復原。
 - 不修改 Project 的 `AGENTS.md`。
 
 詳細說明請見 `docs/Preset_Sync.md`。

@@ -104,4 +104,4 @@ Stage: review
 - 保留修改目的與原因。
 - 優先最小修改與規則重用。
 
-將變更推送或合併至 `main` 即發布一版。GitHub Actions 自動遞增版號、建立 Tag、產生發布說明，並回寫 `CHANGELOG.md`。[版次管理規則](agents/git.md#ai-developer-playbook-版次管理) · [GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
+將變更推送或合併至 `main` 即發布一版。GitHub Actions 自動遞增版號、建立 Tag、產生發布說明，並回寫 `CHANGELOG.md`。自 v0.41 起，可在 Release 的 **Assets** 下載含當版變更紀錄的 `AI-Developer-Playbook-vX.Y.zip`。[版次管理規則](agents/git.md#ai-developer-playbook-版次管理) · [GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
