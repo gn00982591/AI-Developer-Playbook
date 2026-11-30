@@ -17,9 +17,6 @@
 3. 未使用 Snapshot 時，依本次 Preset / Stage 從 `.agents/AI-Developer-Playbook/` 讀取對應規則；使用 Snapshot 時，優先沿用其中所需規則。
 4. 不要因為引用 Playbook，就重新讀取整個 `AI-Developer-Playbook` Repository。
 5. 只有本次需要的規則尚未載入時，才從 Playbook 補讀對應模組。
-6. 要求產生、整理會議紀錄或將逐字稿轉成會議紀錄時，按需載入 Playbook 的 `agents/meeting-minutes.md`；Snapshot 沒有同名檔時從 Playbook 補讀，依六大分類預設交付 PDF。
-
-7. 產出、整理或更新週報時，按需載入 Playbook 的 `agents/weekly-report.md`；Snapshot 無同名檔時從 Playbook 補讀。
 
 規則優先順序：
 
@@ -54,6 +51,18 @@
 
 建立、接續專案、專案控版、整理專案資料夾或更新進度時，載入專案進度規則。使用 Snapshot 時優先讀 `.ai-rules/project-progress.md`；未使用 Snapshot 或 Snapshot 無同名檔時，讀 `.agents/AI-Developer-Playbook/agents/project-progress.md`。建立或整理專案時，先依該規則判定專案類型、工作線與目前階段，再執行交辦事項。每個專案須維護 Excel 追蹤表，更新進度時同步更新 MD 與 `.xlsx`。
 <!-- /ai-developer-playbook:project-progress -->
+
+<!-- ai-developer-playbook:weekly-report -->
+## 週報
+
+產出、整理或更新週報時，載入 `.agents/AI-Developer-Playbook/agents/weekly-report.md`。若也更新進度，同時載入專案進度規則，依兩份規則處理三份文件的核對、交付及補件續作。使用 Snapshot 時優先讀所需的同名規則，缺少時從已安裝的 Playbook 補讀。
+<!-- /ai-developer-playbook:weekly-report -->
+
+<!-- ai-developer-playbook:meeting-minutes -->
+## 會議紀錄
+
+整理會議筆記或逐字稿時，載入 `.agents/AI-Developer-Playbook/agents/meeting-minutes.md`，依六大分類整理，預設交付逐頁檢查過的 PDF。使用 Snapshot 時優先讀同名規則，缺少時從已安裝的 Playbook 補讀。
+<!-- /ai-developer-playbook:meeting-minutes -->
 
 <!-- ai-developer-playbook:project-setup -->
 ## 專案範本與資料夾

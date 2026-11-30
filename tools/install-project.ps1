@@ -1,4 +1,4 @@
-param (
+﻿param (
     [Parameter(Mandatory = $true)]
     [string]$ProjectPath
 )
@@ -26,6 +26,14 @@ if (-not (Test-Path -LiteralPath $ProgressGuide -PathType Leaf)) {
     throw "Project progress guide missing: $ProgressGuide"
 }
 
+$ReportWorkflows = @('weekly-report', 'meeting-minutes')
+foreach ($Workflow in $ReportWorkflows) {
+    $Guide = Join-Path $PlaybookPath "agents/$Workflow.md"
+    if (-not (Test-Path -LiteralPath $Guide -PathType Leaf)) {
+        throw "Report guide missing: $Guide"
+    }
+}
+
 $ProjectAgents = Join-Path $ProjectRoot 'AGENTS.md'
 $Template = Join-Path $PlaybookPath 'templates/AGENTS.md'
 if (-not (Test-Path -LiteralPath $ProjectAgents)) {
@@ -46,10 +54,15 @@ if (-not (Test-Path -LiteralPath $ProjectAgents)) {
         $Newline = "`n"
     }
 
-    $Entries = foreach ($Workflow in @('security-workflow', 'code-comments', 'project-progress', 'project-setup')) {
+    $Workflows = @('security-workflow', 'code-comments', 'project-progress', 'project-setup') + $ReportWorkflows
+    $Entries = foreach ($Workflow in $Workflows) {
         # Older templates and documented manual entries already load this rule.
         if ($Workflow -eq 'project-progress' -and
             $ExistingRules -cmatch '(?m)^[^\r\n]*更新進度時，載入[^\r\n]*agents/project-progress\.md') {
+            continue
+        }
+        if ($Workflow -in $ReportWorkflows -and
+            $ExistingRules -match ('(?m)^[^\r\n]*(?:載入|讀取)[^\r\n]*(?:agents|\.ai-rules)[/\\]' + [regex]::Escape($Workflow) + '\.md\b')) {
             continue
         }
         $Marker = "<!-- ai-developer-playbook:$Workflow -->"

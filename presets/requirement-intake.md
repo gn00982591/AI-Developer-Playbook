@@ -1,6 +1,6 @@
 # Preset: Requirement Intake
 
-用於需求尚未確定應走 Spec Kit、OpenSpec 或 Lightweight Flow 的入口階段。
+適用於單獨委託需求整理，或實作前仍須釐清目標、來源與影響的任務。
 
 ## 目標
 
@@ -34,7 +34,7 @@ Collect
 
 ### Spec Kit
 
-選擇條件：大型、新功能、需求仍有明顯不確定性、需要完整 specification → plan → tasks → implementation 流程。
+新系統、大型新功能或需求仍有明顯不確定性時，優先用 Spec Kit 建立實作所需的規格、規劃與 Tasks。
 
 ### OpenSpec
 
@@ -42,7 +42,7 @@ Collect
 
 ### Lightweight Flow
 
-選擇條件：Bug、小型 SQL/UI/Validation 調整，需求與修改位置已清楚，不值得建立完整 Spec Artifact。
+小型且明確的新功能、Bug 或 SQL/UI/Validation 調整可採 Lightweight，依已確認的方案與驗收條件實作。
 
 ## 完成條件
 
@@ -53,7 +53,9 @@ Collect
 - 主要來源、有效規格與未裁決差異，依 [來源核實](../agents/core.md#現行規格來源與決策核實) 核對。
 - 重要未確認事項。
 - UI / Business / Data / State 影響（有涉及才整理）。
-- 建議後續路徑：Spec Kit / OpenSpec / Lightweight。
+- 建議後續路徑及理由。若仍缺分流依據，列出需要哪份來源或哪項決策。
+
+只委託需求整理時，交付以上結果即完成。委託範圍含實作時，已選路徑就接續既有規格、方案與 Tasks，尚未選定才依 Router 分流。影響實作的來源或決策仍缺時，先交付已確認內容，待條件具備再續作。
 
 ## 限制
 

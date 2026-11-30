@@ -7,20 +7,15 @@
 AI Developer Playbook 不再自行重做完整 Spec Framework。
 
 ```text
-Input / Existing System
-        │
-        ▼
-Requirement Intake
-        │
-        ▼
-Playbook Router
-        │
-        ├─ Large / New / Ambiguous ──► Spec Kit
-        ├─ Existing System Change ───► OpenSpec
-        └─ Small / Clear Change ─────► Lightweight Flow
-                                      │
-                                      ▼
-                           Implementation / Verify / Review
+只委託需求整理 → Requirement Intake → 交付 Findings 與建議路徑
+含實作的委託
+├─ 路徑已確認 → 沿用該路徑的既有規格、Tasks 或方案
+└─ 尚待分流 → 需釐清需求時先做 Requirement Intake，再依 Router 選擇
+   ├─ 大型、新系統或不確定需求 → Spec Kit
+   ├─ 既有系統正式變更 → OpenSpec
+   └─ 小型明確變更 → Lightweight Flow
+
+任一路徑 → 核對實作依據與驗收條件 → 實作 → Verify → Review（任務或 Preset 要求時）
 ```
 
 Playbook 的責任是：
@@ -36,6 +31,8 @@ Playbook 的責任是：
 Spec Kit / OpenSpec 則視任務需要作為可替換的 Spec Engine，不要求兩套同時執行。
 
 ## 2. Spec Engine Router
+
+已有核定路徑的 Bug、SQL 或功能變更可從既有成果接續。正式變更核對所選 Engine 的規格、Tasks 與驗收條件，Lightweight 核對已確認的方案、範圍與驗收條件。先補齊可在本次範圍完成的缺口。若關鍵來源或決策仍缺，記錄受影響工作與接續條件。
 
 ### Spec Kit
 

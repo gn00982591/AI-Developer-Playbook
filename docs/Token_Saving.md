@@ -32,33 +32,13 @@ Archive
 
 ## 3. 不一定每次都跑完整流程
 
-### 不知道問題在哪
+| 起點 | 從現有進度接續 |
+| --- | --- |
+| 問題位置或根因未明 | Explore 定位。只委託分析時交付 Findings。需實作時沿用或選定路徑，按需補方案。 |
+| 已知問題與修改位置 | 沿用 Findings，補齊所選路徑缺少的規格、方案或驗收條件，再 Apply。 |
+| 規格或小型修正方案已明確 | 直接 Apply，沿用既有驗收條件。 |
 
-```text
-Explore
-→ Propose
-→ Apply
-→ Archive
-```
-
-### 已知道問題與修改位置
-
-```text
-Propose
-→ Apply
-→ Archive
-```
-
-### 規格非常清楚
-
-```text
-Apply
-→ Archive
-```
-
-### 極小且明確的修改
-
-直接 Apply。
+實作後執行範圍內的必要 Verify。任務或 Preset 要求時接續 Review，已完成且需要歸檔時再 Archive。驗證失敗或缺少環境時，保留結果與續作條件。
 
 ## 4. 控制搜尋範圍
 

@@ -105,7 +105,7 @@ Profile: call-chain
 - Test Result。
 - Output Requirements。
 
-只有缺少該 Stage 必要資訊時才補讀，不重新掃描整個 Repository。
+只補讀該 Stage 缺少的輸入，依其完成條件交付。單獨指定探索時可交付 Findings，指定審查時可交付審查結論。任務或 Preset 還有要求的 Review 待做時才接續。
 
 ## 4. 多個 Stage 串接
 
@@ -236,7 +236,7 @@ Preset: sql-change
 Stage: sql
 ```
 
-若 SQL 變更同時需要程式修改，可接續：
+先確認資料與行為影響。位置不明時先 Explore，變更較大時補方案。沿用已選路徑或依規模分流。下例包含程式修改與複查，實作時一併同步受影響的資料存取 MD。
 
 ```text
 Stage: sql
@@ -252,23 +252,23 @@ Preset: new-feature
 需求：新增客戶篩選條件
 ```
 
-建議依需求清楚程度選擇：
+只委託需求整理時，交付目標、來源、範圍、影響、未決問題與建議路徑。含實作的委託依現況接續。
 
 ```text
-尚未分流
-→ requirement-intake（需要時）→ Route
+路徑已確認 → 沿用既有規格、Tasks 或方案
+尚未分流 → 需釐清需求時先做 requirement-intake，再依規模與性質選路徑
 
 大型、新系統或不確定需求
-→ Spec Kit 規格／規劃／Tasks → 實作 → Verify / Review
+→ Spec Kit 規格／規劃／Tasks → 實作 → Verify
 
 既有系統正式變更
-→ OpenSpec 變更產物 → 實作 → Verify / Review → 原生歸檔
+→ OpenSpec 變更產物 → 實作 → Verify
 
 小型明確功能
-→ Lightweight：按需 explore / propose → apply → verify → review（依風險）
+→ Lightweight：按需 explore / propose → apply → verify
 ```
 
-不要為了符合形式而強制執行不必要的 Stage。
+實作前核對驗收條件。完成必要驗證後，依任務或 Preset 要求接續 Review，需歸檔時用所選路徑的機制。
 
 ## 9. Review Lite
 
@@ -297,10 +297,10 @@ Stage: review
 原則：
 
 ```text
-Diff → Findings
+審查 Diff 或指定產物 → 列出 Findings → 必要時局部驗證 → 交付結果
 ```
 
-不要因為複查又重新掃描整個 Repository。
+純審查交付問題位置、影響與驗證限制。有必修項目時標明受審變更的狀態。已授權修正時才帶著該項 Findings 接續 [Bug Fix](../presets/bug-fix.md)，並重驗修正結果。僅需審查時使用 [Review Lite](../presets/review-lite.md)。
 
 ## 10. Stage / Skill 與 Rule Module 對應
 
@@ -359,11 +359,11 @@ Apply → Verify → Review
 ```text
 1. 告訴 AI 主任務或直接指定 Stage
 2. AI 先讀 Project AGENTS.md
-3. 只搜尋與目前任務有關的程式碼
+3. 只讀與本次目標有關的來源與規則
 4. 沿用已確認 Findings
 5. 需要時直接切換下一個 Stage
 6. 不重裝規則、不重掃 Repository
-7. 最後 Verify / Review
+7. 核對本次完成條件，實作執行必要 Verify，依任務或 Preset 要求接續 Review
 ```
 
 例如完整一句：
@@ -422,7 +422,14 @@ Preset: system-design
 
 ## 週報
 
-產出、整理或更新週報時，依 [Weekly Report Rules](../agents/weekly-report.md) 確認期間與專案指定範本，再核對本期內容及交付格式。
+只委託週報時，讀取本期來源及指定範本，核對期間、事實、格式與必填欄位後交付。缺件時保留原稿及未核對項目，補件後接續原稿。詳見[週報規則](../agents/weekly-report.md)。
+
+## 專案進度與合併交付
+
+| 委託 | 操作與交付 |
+| --- | --- |
+| 只更新進度 | 依[進度規則](../agents/project-progress.md#更新流程)同步 MD 與 Excel，驗證同一截止日的內容與工作簿後配對交付。若只缺驗證，取得所缺資料後從該項檢查續作。 |
+| 同時交付週報與進度 | 先做各自可完成的部分，三份核對一致後一起交付。週報缺件時可先交付已驗證的進度文件。補件後接續原稿，依來源修正有誤的文件，進度有更正就配對重驗及交付，進度仍有效就只補交正式週報。詳見[合併交付規則](../agents/weekly-report.md#與專案進度一併交付)。 |
 
 ## 程式註解與技術說明
 

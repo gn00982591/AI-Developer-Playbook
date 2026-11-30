@@ -8,6 +8,8 @@
 
         - [core.md](../agents/core.md)
         - [meeting-minutes.md](../agents/meeting-minutes.md)
+        - [weekly-report.md](../agents/weekly-report.md)
+        - [project-progress.md](../agents/project-progress.md)
         - [data-access.md](../agents/data-access.md)
         - [explore.md](../agents/explore.md)
         - [propose.md](../agents/propose.md)
@@ -57,6 +59,7 @@
     - **tools/** — 安裝、同步與相容工具
 
         - [apply-preset.ps1](../tools/apply-preset.ps1)
+        - [install-project.ps1](../tools/install-project.ps1)
         - [README.md](../tools/README.md)
 
     - [README.md](../README.md)

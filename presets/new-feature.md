@@ -22,7 +22,7 @@ Route → 所選路徑的規格／方案 → Apply → Verify → Review（依�
 
 ## 分流與完成條件
 
-- 沿用已確認路徑；尚未分流時依 [Spec Engine Strategy](../docs/Spec_Strategy.md) 判斷，必要時使用 requirement-intake。
+- 已選路徑時核對既有規格、Tasks 或方案及驗收條件。可在本次範圍補齊的缺口直接補齊，必要決策或來源待確認時列明受影響的工作。尚未分流時依 [Spec Engine Strategy](../docs/Spec_Strategy.md) 判斷，需先釐清需求才使用 requirement-intake。
 - 大型、新系統或不確定需求優先 Spec Kit；既有系統正式變更優先 OpenSpec；小型明確功能保留 Lightweight。
 - 正式產物由所選 Engine 管理，不另外建立同義 Playbook 文件；Engine 原生實作與 Playbook Stage 共用同一份 Tasks，不重複實作。
 - 規則按當前階段載入，Archive 需要才執行；不要求兩套 Engine 同時運作。

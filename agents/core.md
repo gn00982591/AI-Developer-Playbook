@@ -37,7 +37,7 @@
 
 ## 週報任務
 
-產出、整理或更新週報時，按需載入 [Weekly Report Rules](weekly-report.md)。Snapshot 無同名檔時從 Playbook 補讀。
+產出、整理或更新週報時，按需載入 [Weekly Report Rules](weekly-report.md)。同時委託進度更新時也載入 [Project Progress Rules](project-progress.md)，依週報規則處理三份核對、先交付已驗證的進度文件及補件續作。Snapshot 缺少所需的同名規則時從 Playbook 補讀。
 
 ## 現行規格、來源與決策核實
 

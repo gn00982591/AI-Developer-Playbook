@@ -1,6 +1,6 @@
 # Preset: Bug Fix
 
-適用於問題原因尚未完全確定的 Bug 修正。
+適用於 Bug 修正，也可接續 Review 已定位且已授權修正的 Findings。
 
 ## 載入規則
 
@@ -15,10 +15,10 @@
 ## 建議流程
 
 ```text
-Explore → Apply → Test
+確認根因與影響範圍 → 沿用或選定實作路徑 → Apply → Verify
 ```
 
-小型修正保留 Lightweight；影響擴大、正式行為變更或需求不確定時，依 [Spec Engine Strategy](../docs/Spec_Strategy.md) 重新判斷路徑，沿用所選 Engine，必要時加入 `propose.md` 與 Archive。
+根因未明才 Explore。已有 Findings 時先核對原始症狀、根因與受影響入口，只補查缺口。小型明確修正採 Lightweight。正式行為變更、影響擴大或需求不確定時，依 [Spec Engine Strategy](../docs/Spec_Strategy.md) 判斷路徑。核對所選路徑的實作依據與驗收條件後修改，必要時接續 Review 或 Archive。
 
 ## 完成條件
 
