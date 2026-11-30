@@ -74,14 +74,14 @@ Stage: propose
 Stage: apply
 ```
 
-最後：
+實作後執行必要驗證。本例的任務也要求複查。
 
 ```text
 Stage: verify
 Stage: review
 ```
 
-切換 Stage 時保留前一階段 Findings、Spec、Diff 與 Test Result。
+直接指定單一 Stage 時按該階段的完成條件交付。切換 Stage 時保留前一階段 Findings、Spec、Diff 與 Test Result。
 
 ## System Design 範例
 

@@ -35,9 +35,9 @@ Preset 定義主任務與預設 Workflow；Workflow 描述 Stage / Skill 的建�
 
 可使用 Preset 啟動主任務，也可以直接呼叫 Stage / Skill。Workflow 是建議順序，可依需求從中間開始、略過不需要的階段，或重複執行某個階段。
 
-一般修改流程：
+一般修改先確認根因或需求與實作路徑。已有規格、方案或 Findings 時，從對應階段接續。
 
-`explore` → `propose` → `apply` → `verify` → `review`
+`explore`／`propose`（按需） → `apply` → `verify` → `review`（任務或 Preset 要求時）
 
 System Design 範例：
 
@@ -84,8 +84,10 @@ Stage: review
 | [`docs/Repository_Structure.md`](docs/Repository_Structure.md) | Repository 目錄與檔案導覽 |
 | [`docs/OPSX_Workflow.md`](docs/OPSX_Workflow.md) | OpenSpec 現行規格、Delta 與驗證流程 |
 | [`docs/security/README.md`](docs/security/README.md) | 受保護 API、資料安全與部署驗收索引 |
-| [`docs/Workflow.md`](docs/Workflow.md) | 需求分流、Stage 執行、會議紀錄與交付流程 |
+| [`docs/Workflow.md`](docs/Workflow.md) | 現行 Mermaid 流程圖、實作分流、審查與文件交付 |
 | [`agents/meeting-minutes.md`](agents/meeting-minutes.md) | 會議紀錄六大分類、流程定義與 PDF 交付規範 |
+| [`agents/weekly-report.md`](agents/weekly-report.md) | 週報草稿與正式交付、合併更新進度及補件續作 |
+| [`agents/project-progress.md`](agents/project-progress.md) | 進度 MD 與 Excel 同步更新、驗證及配對交付 |
 | [`docs/Backlog.md`](docs/Backlog.md) | 待辦索引與中斷續作紀錄 |
 | [`CHANGELOG.md`](CHANGELOG.md) | 正式版本更新紀錄 |
 

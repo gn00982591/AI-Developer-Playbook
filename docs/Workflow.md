@@ -5,15 +5,17 @@
 ```mermaid
 flowchart TD
     %% 所有入口先讀專案規則；涉及資料存取時完成相關來源核對。
-    A["提出需求：Preset 或 Stage"] --> B["讀專案與必要規則；核對相關來源"]
+    A["提出任務，按需指定 Preset 或 Stage"] --> B["讀專案與必要規則；核對相關來源"]
     B --> C{"本次任務目標"}
 
     %% 需求分流沿用既有策略，不重建 Spec Engine 的同義產物。
     C -->|需求整理| D["requirement-intake：釐清目標、範圍、來源與影響，列出未確認事項及建議路徑"]
     D -->|僅委託需求整理| M
-    D -->|任務包含實作| E
+    D -->|含實作，路徑已確認| U
+    D -->|含實作，尚未選定路徑且可分流| E
+    D -->|實作分流仍缺必要依據| N
     C -->|新增功能或正式變更| T{"實作路徑是否已確認？"}
-    T -->|已確認| U["沿用所選路徑的規格、方案與既有 Tasks"]
+    T -->|已確認| U["接續所選路徑既有的規格、Tasks 或方案"]
     T -->|需先釐清需求| D
     T -->|可直接分流| E{"依規模、不確定性與變更性質選擇路徑"}
     E -->|大型、新系統或不確定需求| F["Spec Kit：spec / plan / tasks"]
@@ -21,59 +23,72 @@ flowchart TD
     E -->|小型且明確| H["Lightweight：按需 explore / propose"]
     C -->|bug-fix| X["原因未明先 explore；確認根因與影響範圍"]
     C -->|sql-change| Y["確認資料與行為的影響範圍；位置不明先 explore，變更較大時 propose"]
-    X --> T
-    Y --> T
-    C -->|已確認的直接 Stage| S["執行指定 Stage；核對該 Stage 的完成條件"]
-    C -->|分析、交接或畫圖| I["system-design / diagram：文件與圖"]
+    X -->|根因與範圍已確認| T
+    Y -->|影響範圍已確認| T
+    X -->|缺必要診斷依據| N
+    Y -->|缺必要資料來源| N
+    C -->|直接指定 Stage| S["核對輸入，執行指定 Stage 並檢查結果"]
+    C -->|分析、交接或畫圖| I["依需求整理 Findings、文件或圖"]
     C -->|會議紀錄| P["meeting-minutes：來源整理與六大分類"]
     P --> Q["核對決議與待辦；匯出並檢查 PDF"]
     Q --> M
 
     %% 週報可單獨交付；合併任務共用專案進度更新流程。
-    C -->|週報| W["確認報告期間與截止日，依指定範本或既有格式整理本期來源"]
+    C -->|週報| W["確認期間與截止日，依週報規則選用格式、整理本期來源"]
     W --> WC{"週報期間、事實、格式與必填欄位已核對？"}
+    WC -->|有來源可直接修正| W
     WC -->|仍缺必要來源或驗證| WD["列出未核對項目，可先交付已確認內容的草稿"]
-    WD -->|僅需週報| WS["保留週報草稿與未核對項目"]
+    WD -->|僅需週報，或有效的進度文件已交付| WS["保留週報草稿與未核對項目"]
     WS -->|範本或來源到位，依補件整理原稿| WC
-    WD -->|本次也更新專案進度| PR
+    WD -->|進度文件仍須更新或驗證| PR
+    WD -->|本版進度文件已驗證、待交付| PART
     WC -->|已核對| WT{"本次也更新專案進度？"}
     WT -->|否，交付正式週報| M
-    WT -->|是| PR
-    C -->|專案進度更新| PR["確認截止日，讀取進度來源、既有 MD 與追蹤表；缺少 Excel 時依範本補建"]
-    PR --> PU["同步更新 MD 與 Excel，保留完成紀錄，列出進行中、待處理、待解問題與下一步"]
+    WT -->|是，進度文件仍須更新或驗證| PR
+    WT -->|是，可沿用本次已驗證的進度文件| PW
+    C -->|專案進度更新| PR["確認截止日與進度來源；缺 MD 依來源補建，缺 Excel 依選用範本補建"]
+    PR -->|具備更新依據| PU["同步更新 MD 與 Excel，保留完成紀錄，列出進行中、待處理、待解問題與下一步"]
+    PR -->|缺必要來源、指定進度範本或既有工作簿無法讀取| PG
     PU --> PC{"兩份文件截止日及內容一致，工作簿可開啟且資料、公式、工作表與格式已核對？"}
-    PC -->|缺漏或無法驗證| PG["列出未完成或未驗證項目，保留既有進度文件"]
-    PG -->|只缺驗證，範本或工作簿已可讀| PC
-    PG -->|補件確認內容需修改| PU
+    PC -->|已定位可修正的錯誤| PU
+    PC -->|無法驗證| PG["保留進度文件，記下缺漏與待驗項目"]
+    PG -->|只待驗證，所需資料已可讀| PC
+    PG -->|補件到位，仍需補建或修改| PR
     PC -->|通過| PD["備妥 MD 與 Excel 配對交付，說明截止日、主要變化與待確認事項"]
     PD -->|僅更新進度| M
     PD -->|週報仍有未核對項目| PART["交付已驗證的 MD 與 Excel；週報保留草稿並列明缺漏"]
-    PART -->|週報範本或所缺來源到位| RES["讀取指定範本與補齊的來源，接續週報草稿，沿用已交付且已驗證的 MD 與 Excel"]
-    RES --> RC{"週報期間、事實、格式及必填欄位均已核對，且狀態與日期符合進度文件？"}
-    RC -->|通過| RF["交付正式週報"]
-    RC -->|週報有差異且來源足以確認| FIX["依範本及已確認來源修正週報"]
-    FIX --> RC
-    RC -->|仍缺資料或差異待釐清| HOLD["保留週報草稿，列明待確認項目"]
-    HOLD -->|取得補充資料或確認結果| RES
+    PART -->|週報範本或所缺來源到位| RES["讀取補件、接續原稿，引用已交付的進度文件"]
+    RES --> WC
     PD -->|週報已核對| PW{"週報與進度文件的狀態、日期一致？"}
-    PW -->|是，三份文件一併交付| M
+    PW -->|一致，本版進度文件已交付| RF["備妥正式週報，引用已交付的進度文件"]
+    RF --> M
+    PW -->|一致，本版進度文件隨週報一併交付| M
     PW -->|不一致| PX{"依來源判定需修正哪份文件？"}
-    PX -->|僅週報| WR["修正週報並重核受影響內容"]
-    WR --> PW
+    PX -->|僅週報| WR["修正週報原稿"]
+    WR --> WC
     PX -->|涉及 MD 或 Excel| PU
     PX -->|依據不足| WAIT["記錄有差異的項目、狀態或日期，以及待補的來源"]
-    WAIT -->|取得來源或確認結果| PX
+    WAIT -->|取得來源或確認結果| PW
 
     C -->|review-lite| V["審查 Diff 或指定產物，列出 Findings，必要時局部驗證"]
     V -->|交付複查結果| M
     V -->|需修正且已授權，切換 bug-fix| X
-    U --> J
-    F --> J["apply / sql：實作與 MD 同步"]
-    G --> J
-    H --> J
-    J --> K["verify：必要 Build / Test / Diff"]
-    K --> R
-    S --> R{"本次任務或 Preset 要求接續 Review？"}
+    U --> AC
+    F --> AC{"所選路徑的實作依據與驗收條件已齊備？"}
+    G --> AC
+    H --> AC
+    AC -->|已齊且本次含實作| J["apply / sql：實作，涉及資料存取時同步相關 MD"]
+    AC -->|本次可補齊| PREP["依所選路徑補齊規格、Tasks 或方案與驗收條件"]
+    PREP --> AC
+    AC -->|缺必要來源、決策或授權| N
+    J --> K["verify：執行必要 Build / Test / Diff"]
+    K -->|必要驗證通過| R
+    K -->|失敗且可在原方案內修正| J
+    K -->|須重新定位原因或分流，且在授權內| C
+    K -->|驗證受阻或有必要項目未執行| N
+    S -->|指定階段已完成| R{"本次任務或 Preset 還有要求的 Review 待執行？"}
+    S -->|缺必要輸入或執行受阻| N
+    S -->|有可修正的缺失且已授權| C
     I --> R
     R -->|是| L["review：Findings"]
     R -->|否| M
@@ -81,19 +96,20 @@ flowchart TD
     %% 保留同一任務 Context；只修正已授權且與任務相關的內容。
     L --> M{"本次目標與完成條件已滿足？"}
     M -->|需修正，且已授權| C
-    M -->|資料或驗證不足| N["列出缺漏、待確認與未執行項目"]
+    M -->|缺少必要資料、驗證或修改授權| N["記下阻礙、已完成項目與下一步"]
+    N -->|條件具備，從原任務待辦的 Stage 接續| C
     M -->|是| O["交付；需要時 archive"]
 ```
 
 ## 圖中步驟的執行條件
 
 - **需求先分流：**大型、新系統或不確定需求優先 Spec Kit；既有系統正式變更優先 OpenSpec；小型且明確變更採 Lightweight Flow。不要求兩套 Spec Engine 同時執行，也不複製它們的正式產物。Requirement Workspace 只在需要時保存來源與分析；已完成需求整理時沿用既有結論。
-- **Stage 入口可調整：**已有 Findings、Spec 或 Diff 時直接沿用，只補讀必要來源。分析任務可在取得 Findings 後交付；圖中的文件與 Review 路徑依需求選用。
+- **直接指定 Stage** 時依該階段的輸入與完成條件執行。只委託探索、需求整理或審查時，交付 Findings、建議路徑或審查結論即可。直接執行的 Review 已計入本次任務。
 - **規則按需載入：**Stage 引用既有 Rule Module；畫圖時選 Diagram Profile，Modifier 調整本次輸出。需要時查 Registry 與 Data References。
 - **資料存取先核對：**由 Project 總索引與各資料庫索引，定位 ContextProcedures 的介面／實作、參數、Result，以及 SP／Function 本體與必要 Table／View；核對後才決定沿用、最小修改、EF Core 完整查詢或新增 SP。MD 負責定位，程式與 SQL 負責判定；來源缺漏時只進行不依賴缺漏資訊的工作。
 - **效能與多資料庫：**阻擋逐筆補查、完整候選取回後篩選，以及可由資料庫完成卻拆成多次查詢的 C# 拼接。必要的跨資料庫 Service 整合須限定範圍、批次取得，記錄理由、交易與一致性。
 - **程式與文件一起同步：**產生、重新產生或修改資料存取程式時，同一變更更新所屬資料庫 MD；跨資料庫流程有異動才同步相關流程文件。此規範尚未提供自動索引生成器。
-- **Verify / Review：**驗證與本次變更相關的結果、權限及查詢成本；Review 以 Diff 或指定產物為主。已證實的禁止模式列為必修，未修正不得判定通過；無環境或來源不足時明列限制。純 Review 不自行修改。
+- **驗證與審查** 各自記錄結果。實作須通過範圍內的必要驗證，包括受影響的權限及查詢成本。已證實違反禁止模式的問題列為必修，修正後重驗。只委託 Review 時可交付 Findings，並標明受審變更的驗收狀態。已授權修正才接續修改。缺少來源、環境或決策時，記下缺哪一項、由誰處理、具備什麼條件後回到哪個步驟。
 - **歸檔與輸出：**archive 沿用所選 Engine 的產物生命週期；Lightweight 按需整理方案、Diff 與驗證，Playbook 自身待辦依 Backlog 完成規則。一次性產物集中於 `.ai-output/`；正式文件確認後放入 `docs/`。
 
 同一任務切換 Stage 保留 Context，不重掃 Repository，也不重新執行 PowerShell。第一次導入、特殊同步或舊 Snapshot 相容模式請參閱 [Installation](Installation.md)。
@@ -112,11 +128,13 @@ flowchart TD
 
 ## 來源
 
-本圖依以下現行文件整理；詳細規則與完成條件以來源文件為準。
+本圖列出任務的分流、交付及續作路徑。各分支的操作與完成條件由下列文件及本頁對應的交付規則維護。調整分支時，同步相應的 Preset、規則與使用入口，核對正常交付、條件不足及補齊後續作的走向。
 
 - [Spec Strategy](Spec_Strategy.md) 與 [Requirement Intake](../presets/requirement-intake.md)：需求入口與 Spec Engine 分流。
 - [Usage](Usage.md)：日常入口、流程選擇與 Stage 串接。
 - [Stage Execution](Stage_Execution.md)：同一任務的 Context 延續與規則載入。
+- [Bug Fix](../presets/bug-fix.md)、[SQL Change](../presets/sql-change.md) 與 [New Feature](../presets/new-feature.md) 定義實作入口及各自的驗收條件。
+- [Review Lite](../presets/review-lite.md) 與 [Code Review Rules](../agents/code-review.md) 定義審查範圍及授權修正的接續方式。
 - [Architecture Definitions](Architecture_Definitions.md)：Preset、Workflow、Stage、Rule Module、Profile、Modifier 與產物責任。
 - [Data Access](Data_Access.md) 與 [Data Access Rules](../agents/data-access.md)：資料存取前置檢查、效能阻擋、多資料庫及 MD 同步。
 - [OPSX Workflow](OPSX_Workflow.md) 與 [Archive Rules](../agents/archive.md)：變更規格、實作與歸檔。
@@ -134,4 +152,4 @@ flowchart TD
 
 ## 週報流程
 
-確認報告期間與指定範本、整理本期資料，再依 [Weekly Report Rules](../agents/weekly-report.md) 核對後交付。若同時更新專案進度，即使週報指定範本無法讀取，仍依進度來源同步更新 MD 與 Excel。兩份進度文件驗證通過即可配對交付，週報保留草稿並列明缺漏；補齊後再核對週報與進度文件的狀態及日期。
+單獨產出週報時，核對期間、事實、格式及必填欄位後交付。合併任務中，週報缺件時先交付已驗證的進度 MD 與 Excel。補件後接續原稿，按來源核對同一事項的狀態與日期。若進度有誤，改正並重驗兩份進度文件，再交付更正版與正式週報。若只需修正週報，沿用已交付且仍有效的進度文件。詳見 [週報規則](../agents/weekly-report.md) 與 [專案進度更新流程](../agents/project-progress.md#更新流程)。

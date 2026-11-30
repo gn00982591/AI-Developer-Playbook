@@ -22,6 +22,6 @@ Scope → Explore → Structure Findings → System Design
 
 ## 輸入與完成條件
 
-先沿用 Findings 與 Engine 設計，再按需 Explore → System Design → Diagram → Review。未使用 Engine 的既有系統交接可直接依程式與設定分析。
+先沿用 Findings 與 Engine 設計，按委託範圍交付分析結果、交接文件或指定 Profile 的圖。未使用 Engine 的既有系統交接可直接依程式與設定分析。任務或 Preset 要求複查時，再對照來源審查產物。
 
 依 [來源核實](../agents/core.md#現行規格來源與決策核實) 核對有效規格與現行入口。交付須區分現況與目標、列出來源及未確認事項；純圖表或文件需求核對產物一致性，不強制 Build / Test。

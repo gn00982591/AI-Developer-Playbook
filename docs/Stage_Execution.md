@@ -57,6 +57,8 @@ Profile: call-chain
 
 若平台支援 Agent / Skill / Command，可由平台 Adapter 將相同名稱映射成原生呼叫方式；Playbook 本身不綁死特定平台語法。
 
+直接指定 Stage 時，先核對該階段的輸入，按委託的完成條件交付。例如單獨 `explore` 可交付 Findings，單獨 `verify` 回報通過、失敗與未執行項目，單獨 `review` 交付審查結論。只對任務或 Preset 還要求、且尚未完成的 Review 接續執行。
+
 ## 同一任務串接多個 Stage
 
 ```text
@@ -79,6 +81,8 @@ Stage: review
 ```
 
 Stage 切換時沿用同一任務 Context，不重新讀取整個 Repository，也不重新 materialize `.ai-rules/`。
+
+實作驗證失敗時，沿用失敗的情境，在已授權範圍修正後重驗。缺必要來源、決策、環境或修改授權時，記錄已完成項目、阻礙及接手者的下一步。條件具備後，從受影響的 Stage 續作。判定交付時分別說明本次委託的完成情形與變更的驗收結果。
 
 ## Preset 與 Stage 的關係
 

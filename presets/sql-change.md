@@ -14,14 +14,14 @@
 ## 建議流程
 
 ```text
-確認影響範圍 → Apply → Test
+確認資料與行為的影響範圍 → 沿用或選定實作路徑 → Apply / SQL → Verify
 ```
 
-若問題位置不清楚，先加入 `explore.md`；若變更較大，加入 `propose.md`。
+位置不明先 Explore，變更較大時用 Propose 補齊方案。若必要的資料或 SQL 來源尚缺，列出受影響的判斷及所需來源，取得後接續。
 
 ## 分流與完成條件
 
-小型明確 SQL 調整採 Lightweight；正式變更依 [Spec Engine Strategy](../docs/Spec_Strategy.md) 選擇 Engine，不只以加入 propose 取代正式變更管理。
+已選定路徑時沿用既有規格、Tasks 或方案，核對驗收條件後實作。尚未分流的小型明確 SQL 調整採 Lightweight，正式變更依 [Spec Engine Strategy](../docs/Spec_Strategy.md) 選擇 Engine。
 
 驗證受影響資料與行為，依 data-access 規則同步資料存取 MD；未執行項目與限制明列。
 
