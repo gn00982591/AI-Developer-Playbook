@@ -45,7 +45,8 @@ jobs:
       - name: Render the current Mermaid diagram
         run: |
           sed -n '/^```mermaid$/,/^```$/{ /^```/d; p; }' docs/Workflow.md > "$RUNNER_TEMP/workflow.mmd"
-          docker run --rm -i ghcr.io/mermaid-js/mermaid-cli/mermaid-cli:11.12.0 -q -i - -o - -e svg \
+          # Mermaid CLI 11.12.0
+          docker run --rm -i ghcr.io/mermaid-js/mermaid-cli/mermaid-cli@sha256:bad64c9d9ad917c8dfbe9d9e9c162b96f6615ff019b37058638d16eb27ce7783 -q -i - -o - -e svg \
             < "$RUNNER_TEMP/workflow.mmd" > "$RUNNER_TEMP/workflow.svg"
           python3 -c 'import sys, xml.etree.ElementTree as ET; assert ET.parse(sys.argv[1]).getroot().tag == "{http://www.w3.org/2000/svg}svg"' "$RUNNER_TEMP/workflow.svg"
 

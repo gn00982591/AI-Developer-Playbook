@@ -24,7 +24,7 @@ function Test-SnapshotDirectory([string]$Path, [string]$Parent) {
     if (-not (Test-Path -LiteralPath $Path)) { return $false }
     $Item = Get-Item -LiteralPath $Path -Force
     if (-not $Item.PSIsContainer -or $Item.Parent.FullName -ne $Parent -or
-        ($Item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        $Item.LinkType -in @('Junction', 'SymbolicLink')) {
         throw "Unexpected snapshot directory: $Path"
     }
     return $true
@@ -50,13 +50,14 @@ $Lock = [IO.FileStream]::new($LockPath, [IO.FileMode]::OpenOrCreate, [IO.FileAcc
     [IO.FileShare]::None, 4096, [IO.FileOptions]::DeleteOnClose)
 $Owned = $false
 try {
-    if (Test-SnapshotDirectory $Work $ProjectRoot) {
-        if (-not [IO.File]::Exists($Marker) -or [IO.File]::ReadAllText($Marker) -ne $Owner) {
-            throw "Snapshot workspace has an unknown owner: $Work"
-        }
-    } else {
+    if (-not (Test-SnapshotDirectory $Work $ProjectRoot)) {
         [IO.Directory]::CreateDirectory($Work) | Out-Null
+    }
+    if ([IO.Directory]::GetFileSystemEntries($Work).Length -eq 0) {
         [IO.File]::WriteAllText($Marker, $Owner)
+    }
+    if (-not [IO.File]::Exists($Marker) -or [IO.File]::ReadAllText($Marker) -ne $Owner) {
+        throw "Snapshot workspace has an unknown owner: $Work"
     }
     $Owned = $true
 
@@ -77,6 +78,7 @@ try {
     foreach ($AgentFile in $AgentFiles) {
         $Source = Join-Path $PlaybookRoot $AgentFile
         $Copy = Join-Path $Stage (Split-Path -Leaf $AgentFile)
+        if ([IO.File]::Exists($Copy)) { throw "Two preset rules use the same filename: $Copy" }
         Copy-Item -LiteralPath $Source -Destination $Copy -Force
         Confirm-Copy $Source $Copy
     }

@@ -191,7 +191,12 @@ def upload_package(sha, release, changelog, name, replace_incomplete):
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if hashlib.sha256(received.read_bytes()).hexdigest() != digest:
             raise ValueError(f"Downloaded asset differs from {name}")
-        print(f"Verified {name} sha256={digest}", flush=True)
+        with ZipFile(received) as package:
+            saved_log = package.read(f"{path.stem}/CHANGELOG.md").decode("utf-8")
+            first = HEADING.search(saved_log)
+            if package.testzip() or saved_log != contents or not first or first[1] != tag:
+                raise ValueError(f"Release package verification failed for {name}")
+        print(f"Verified {name} commit={sha} changelog={tag} sha256={digest}", flush=True)
 
 
 def main():

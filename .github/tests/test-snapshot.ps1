@@ -72,6 +72,7 @@ try {
     [IO.Directory]::Move($Target, $Previous)
     Expect-Failure { & $Sync -Preset 'broken' -ProjectPath $Project }
     Check (@(Compare-Object $Before @(Files-In $Target)).Count -eq 0) 'Previous snapshot was not restored'
+    [IO.Directory]::CreateDirectory($Work) | Out-Null  # Interruption just before writing the owner marker.
     & $Sync -Preset 'bug-fix' -ProjectPath $Project
     Check (Test-Path -LiteralPath (Join-Path $Target 'testing.md') -PathType Leaf) 'Retry did not install bug-fix'
     Check (-not (Test-Path -LiteralPath $Work)) 'Transaction directory left behind'
