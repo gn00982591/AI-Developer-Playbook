@@ -57,6 +57,30 @@ def push_heads():
     return heads
 
 
+def release_title(tag):
+    return f"AI-Developer-Playbook {tag}"
+
+
+def sync_release_titles():
+    """Update version-only titles and return the tags of published releases."""
+    published = set()
+    page = 1
+    while True:
+        releases = api(f"releases?per_page=100&page={page}")
+        for release in releases:
+            if release["draft"] or release["prerelease"]:
+                continue
+            tag = release["tag_name"]
+            published.add(tag)
+            if TAG.fullmatch(tag) and release["name"] in (None, "", tag):
+                title = release_title(tag)
+                api(f"releases/{release['id']}", method="PATCH", data={"name": title})
+                print(f"Updated release title to {title}", flush=True)
+        if len(releases) < 100:
+            return published
+        page += 1
+
+
 def release_notes(tag, sha, previous_tag, previous_sha):
     generated = api("releases/generate-notes", method="POST", data={
         "tag_name": tag, "target_commitish": sha, "previous_tag_name": previous_tag,
@@ -125,10 +149,7 @@ def main():
     highest = max(map(version, tags.values()))
     previous_tag = BASE_TAG
     previous_sha = output("git", "rev-parse", BASE_TAG + "^{commit}").strip()
-    published = set(output(
-        "gh", "api", "--paginate", f"repos/{REPO}/releases?per_page=100",
-        "--jq", ".[] | select(.draft == false and .prerelease == false) | .tag_name",
-    ).splitlines())
+    published = sync_release_titles()
     logged = set(HEADING.findall(Path("CHANGELOG.md").read_text(encoding="utf-8")))
     latest_position = max((i for i, sha in enumerate(history) if tags.get(sha) in published), default=-1)
     pending_entries = []
@@ -151,7 +172,7 @@ def main():
         else:
             notes = release_notes(tag, sha, previous_tag, previous_sha)
             release = api("releases", method="POST", data={
-                "tag_name": tag, "target_commitish": sha, "name": tag, "body": notes,
+                "tag_name": tag, "target_commitish": sha, "name": release_title(tag), "body": notes,
                 "draft": False, "prerelease": False, "make_latest": "true" if position >= latest_position else "false",
             })
             published.add(tag)
