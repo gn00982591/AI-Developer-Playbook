@@ -1,0 +1,145 @@
+import base64
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / ".github" / "scripts"))
+import publish_releases as publisher
+
+
+class ReleaseRecovery(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        previous = Path.cwd()
+        os.chdir(temporary.name)
+        self.addCleanup(os.chdir, previous)
+        subprocess.run(["git", "init", "-q", "-b", "main"], check=True)
+        self.git("config", "user.name", "Test maintainer")
+        self.git("config", "user.email", "maintainer@example.invalid")
+        self.changelog = "# Changelog\n\n## v0.40 - 2026-11-30\n\nBaseline\n"
+        Path("CHANGELOG.md").write_text(self.changelog, encoding="utf-8")
+        self.base = self.commit("Baseline")
+        self.git("tag", "v0.40", self.base)
+        self.inner = self.commit("First commit in a batch")
+        self.skipped = self.commit("Last commit in the batch [skip ci]")
+        self.merge = self.commit("Merge pull request #5")
+        self.bot = self.commit(publisher.LOG_COMMIT, email=publisher.LOG_EMAIL)
+        self.published = {}
+        self.pushes = {self.skipped, self.merge, self.bot}
+        self.created = []
+        self.uploads = []
+        self.fail_write = True
+
+    @staticmethod
+    def git(*args):
+        return subprocess.check_output(["git", *args], text=True).strip()
+
+    def commit(self, subject, email="maintainer@example.invalid"):
+        Path("payload.bin").write_bytes(b"\0" + subject.encode())
+        self.git("add", ".")
+        self.git("commit", "-q", "--author", f"Test author <{email}>", "-m", subject)
+        return self.git("rev-parse", "HEAD")
+
+    def api(self, path, *, method="GET", data=None):
+        if path == "git/refs" and method == "POST":
+            self.git("tag", data["ref"].removeprefix("refs/tags/"), data["sha"])
+        elif path == "releases" and method == "POST":
+            tag = data["tag_name"]
+            self.assertNotIn(tag, self.published)
+            self.created.append((tag, data["target_commitish"]))
+            release = dict(data, published_at="2026-11-30T04:00:00Z",
+                           html_url=f"https://example.invalid/{tag}", assets=[])
+            self.published[tag] = release
+            return release
+        elif path == "contents/CHANGELOG.md?ref=main":
+            raw = self.changelog.encode("utf-8")
+            return {"encoding": "base64", "sha": "initial", "size": len(raw),
+                    "content": base64.b64encode(raw).decode("ascii")}
+        elif path == "contents/CHANGELOG.md" and method == "PUT":
+            if self.fail_write:
+                raise RuntimeError("interrupted before changelog write")
+            self.changelog = base64.b64decode(data["content"]).decode("utf-8")
+            Path("CHANGELOG.md").write_text(self.changelog, encoding="utf-8")
+        else:
+            self.fail(f"Unexpected request: {method} {path}")
+
+    def upload(self, sha, release, changelog, name, replace_incomplete):
+        tag = release["tag_name"]
+        path = Path(name)
+        log = publisher.changelog_through(changelog, tag)
+        publisher.build_package(path, sha, log)
+        with ZipFile(path) as archive:
+            self.assertIsNone(archive.testzip())
+            prefix = f"AI-Developer-Playbook-{tag}/"
+            self.assertEqual(archive.namelist().count(prefix + "CHANGELOG.md"), 1)
+            packaged = archive.read(prefix + "CHANGELOG.md").decode()
+            headings = publisher.HEADING.findall(packaged)
+            self.assertEqual(headings[0], tag)
+            self.assertEqual(headings[-1], "v0.40")
+            self.assertEqual(len(headings), len(set(headings)))
+            self.assertTrue(all(publisher.version(v) <= publisher.version(tag) for v in headings))
+            self.assertIn(release["body"], packaged)
+            self.assertEqual(archive.read(prefix + "payload.bin"),
+                             subprocess.check_output(["git", "show", f"{sha}:payload.bin"]))
+        self.uploads.append((tag, replace_incomplete))
+        release["assets"] = [{"name": name, "state": "uploaded", "size": path.stat().st_size}]
+
+    def test_skipped_batch_merge_bot_and_partial_retry(self):
+        real_output = publisher.output
+
+        def read(*args):
+            if args[:2] == ("gh", "api"):
+                self.assertIn("/actions/workflows/release.yml/runs?", args[3])
+                return self.merge + "\n"
+            return real_output(*args)
+
+        with (patch.object(publisher, "PUSH_CUTOVER", self.base),
+              patch.dict(os.environ, {"GITHUB_EVENT_NAME": "schedule"}),
+              patch.object(publisher, "output", side_effect=read),
+              patch.object(publisher, "activity_heads", side_effect=lambda branch: self.pushes),
+              patch.object(publisher, "published_releases", side_effect=lambda: dict(self.published)),
+              patch.object(publisher, "api", side_effect=self.api),
+              patch.object(publisher, "release_notes", side_effect=lambda tag, *args: "Notes for " + tag),
+              patch.object(publisher, "upload_package", side_effect=self.upload)):
+            with self.assertRaisesRegex(RuntimeError, "interrupted"):
+                publisher.main()
+            self.assertEqual(self.created, [("v0.41", self.skipped), ("v0.42", self.merge)])
+            self.assertEqual(self.git("tag", "--points-at", self.inner), "")
+            self.assertEqual(self.git("tag", "--points-at", self.bot), "")
+
+            self.fail_write = False
+            self.pushes.clear()  # The old push may no longer appear in the activity list.
+            publisher.main()
+            publisher.main()
+            self.assertEqual(self.uploads, [("v0.41", False), ("v0.42", False)])
+            self.assertEqual(publisher.HEADING.findall(self.changelog), ["v0.42", "v0.41", "v0.40"])
+            self.published["v0.41"]["assets"][0].update(state="starter", size=0)
+            publisher.main()
+            self.assertEqual(self.uploads[-1], ("v0.41", True))
+            self.assertEqual(len(self.created), 2)
+
+
+class DirectStage(unittest.TestCase):
+    def test_writes_use_the_same_verification_gate(self):
+        doc = (ROOT / "docs/Workflow.md").read_text(encoding="utf-8")
+        diagram = doc.split("```mermaid\n", 1)[1].split("```", 1)[0]
+        edges = re.findall(r"^\s*(\w+)\s+-->\|([^|]+)\|\s+(\w+)", diagram, re.M)
+        stage = [(label, target) for source, label, target in edges if source == "S"]
+        self.assertTrue(any("apply" in label and "sql" in label and target == "K" for label, target in stage))
+        self.assertEqual([target for label, target in stage if "唯讀" in label], ["R"])
+        self.assertFalse(any(target in {"M", "O"} for _, target in stage))
+        self.assertEqual({target for source, _, target in edges if source == "K"}, {"R", "J", "C", "N"})
+        self.assertIn(("V", "交付複查結果", "M"), edges)
+
+
+if __name__ == "__main__":
+    unittest.main()

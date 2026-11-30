@@ -81,7 +81,7 @@ Stage: verify
 Stage: review
 ```
 
-直接指定單一 Stage 時按該階段的完成條件交付。切換 Stage 時保留前一階段 Findings、Spec、Diff 與 Test Result。
+直接指定單一 Stage 時按該階段的完成條件交付。`apply` 或 `sql` 有修改時，依 [Stage 執行規則](Stage_Execution.md)完成必要驗證。切換 Stage 時保留前一階段 Findings、Spec、Diff 與 Test Result。
 
 ## System Design 範例
 
@@ -182,8 +182,8 @@ Preset: system-design
 
 1. 讀取 `presets/<preset>.md`。
 2. 解析 `agents/*.md`。
-3. 重建目標 Project 的 `.ai-rules/`。
-4. 複製 Preset 所需規則。
+3. 在暫存目錄複製並核對 Preset 規則與共用資安目錄。
+4. 驗證完整後才替換目標 Project 的 `.ai-rules/`。
 
 適合：
 

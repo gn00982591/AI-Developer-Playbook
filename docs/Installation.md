@@ -227,7 +227,7 @@ powershell.exe -NoProfile -File "D:\WorkGit\YFYTMSWeb\.agents\AI-Developer-Playb
 
 CMD 範例在 Git 成功後呼叫 PowerShell 登記資安入口。Snapshot 腳本會一併同步 `.ai-rules/security/`，並遵循電腦既有的執行原則。`ProjectPath` 必須指向業務專案根目錄，不能指向 `.agents` 或 Playbook。
 
-注意：`apply-preset.ps1` 會重建目標 Project 的 `.ai-rules/`，所以它是 **安裝 / 同步 / 相容性工具**，不是日常 Runtime Stage 切換工具。
+`apply-preset.ps1` 會先建好並核對新快照，再替換 `.ai-rules/`。同一任務切換 Stage 時保留快照，缺少模組則從已安裝的 Playbook 補讀。
 
 ## 7. 驗證安裝
 

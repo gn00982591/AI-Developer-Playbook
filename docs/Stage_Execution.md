@@ -57,7 +57,7 @@ Profile: call-chain
 
 若平台支援 Agent / Skill / Command，可由平台 Adapter 將相同名稱映射成原生呼叫方式；Playbook 本身不綁死特定平台語法。
 
-直接指定 Stage 時，先核對該階段的輸入，按委託的完成條件交付。例如單獨 `explore` 可交付 Findings，單獨 `verify` 回報通過、失敗與未執行項目，單獨 `review` 交付審查結論。只對任務或 Preset 還要求、且尚未完成的 Review 接續執行。
+直接指定 Stage 時，先核對該階段的輸入，按委託的完成條件交付。例如單獨 `explore` 可交付 Findings，單獨 `verify` 回報通過、失敗與未執行項目，單獨 `review` 交付審查結論。直接指定 `apply` 或 `sql` 並實際修改後，接續 `verify`。沿用涵蓋目前 Diff 與環境的有效證據，補做其餘必要驗證。通過後才接續尚待執行的 Review 或交付。
 
 ## 同一任務串接多個 Stage
 

@@ -81,12 +81,13 @@ flowchart TD
     AC -->|本次可補齊| PREP["依所選路徑補齊規格、Tasks 或方案與驗收條件"]
     PREP --> AC
     AC -->|缺必要來源、決策或授權| N
-    J --> K["verify：執行必要 Build / Test / Diff"]
+    J --> K["verify：沿用涵蓋本次變更的有效結果，補做必要 Build / Test / Diff"]
     K -->|必要驗證通過| R
-    K -->|失敗且可在原方案內修正| J
+    K -->|失敗且已授權在原方案內修正| J
     K -->|須重新定位原因或分流，且在授權內| C
-    K -->|驗證受阻或有必要項目未執行| N
-    S -->|指定階段已完成| R{"本次任務或 Preset 還有要求的 Review 待執行？"}
+    K -->|驗證受阻、必要項目未執行或缺修正授權| N
+    S -->|apply 或 sql 已修改實作| K
+    S -->|其他 Stage 或唯讀工作已完成| R{"本次任務或 Preset 還有要求的 Review 待執行？"}
     S -->|缺必要輸入或執行受阻| N
     S -->|有可修正的缺失且已授權| C
     I --> R
@@ -104,7 +105,7 @@ flowchart TD
 ## 圖中步驟的執行條件
 
 - **需求先分流：**大型、新系統或不確定需求優先 Spec Kit；既有系統正式變更優先 OpenSpec；小型且明確變更採 Lightweight Flow。不要求兩套 Spec Engine 同時執行，也不複製它們的正式產物。Requirement Workspace 只在需要時保存來源與分析；已完成需求整理時沿用既有結論。
-- **直接指定 Stage** 時依該階段的輸入與完成條件執行。只委託探索、需求整理或審查時，交付 Findings、建議路徑或審查結論即可。直接執行的 Review 已計入本次任務。
+- **直接指定 Stage** 時依該階段的輸入與完成條件執行。`apply` 或 `sql` 有實際修改時，接回同一個 `verify`。既有證據須涵蓋目前的 Diff、驗收條件及執行環境，其餘必要項目補驗。只委託探索、需求整理或審查時，交付 Findings、建議路徑或審查結論即可。直接執行的 Review 已計入本次任務。
 - **規則按需載入：**Stage 引用既有 Rule Module；畫圖時選 Diagram Profile，Modifier 調整本次輸出。需要時查 Registry 與 Data References。
 - **資料存取先核對：**由 Project 總索引與各資料庫索引，定位 ContextProcedures 的介面／實作、參數、Result，以及 SP／Function 本體與必要 Table／View；核對後才決定沿用、最小修改、EF Core 完整查詢或新增 SP。MD 負責定位，程式與 SQL 負責判定；來源缺漏時只進行不依賴缺漏資訊的工作。
 - **效能與多資料庫：**阻擋逐筆補查、完整候選取回後篩選，以及可由資料庫完成卻拆成多次查詢的 C# 拼接。必要的跨資料庫 Service 整合須限定範圍、批次取得，記錄理由、交易與一致性。

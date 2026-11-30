@@ -1,0 +1,64 @@
+name: Verify Playbook workflows
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/**'
+      - 'tools/apply-preset.ps1'
+      - 'presets/**'
+      - 'agents/**'
+      - 'docs/Workflow.md'
+      - 'docs/Preset_Sync.md'
+      - 'docs/security/**'
+
+permissions:
+  contents: read
+
+jobs:
+  release-and-flow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exercise skipped pushes, retries, offline packages and direct stages
+        run: python3 -m unittest discover -s .github/tests -p 'test_*.py' -v
+      - name: Check push boundaries against GitHub branch activity
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_BRANCH: ${{ github.head_ref }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PYTHONPATH: .github/scripts
+        run: |
+          python3 - <<'PY'
+          import os
+          from publish_releases import activity_heads, output
+          heads = activity_heads(os.environ["PR_BRANCH"])
+          commits = output("git", "rev-list", "--reverse", os.environ["PR_BASE"] + ".." + os.environ["PR_HEAD"])
+          for sha in commits.splitlines():
+              print(f"{sha} is recorded as a push endpoint: {sha in heads}")
+          PY
+      - name: Render the current Mermaid diagram
+        run: |
+          sed -n '/^```mermaid$/,/^```$/{ /^```/d; p; }' docs/Workflow.md > "$RUNNER_TEMP/workflow.mmd"
+          # Mermaid CLI 11.12.0
+          docker run --rm -i ghcr.io/mermaid-js/mermaid-cli/mermaid-cli@sha256:bad64c9d9ad917c8dfbe9d9e9c162b96f6615ff019b37058638d16eb27ce7783 -q -i - -o - -e svg \
+            < "$RUNNER_TEMP/workflow.mmd" > "$RUNNER_TEMP/workflow.svg"
+          python3 -c 'import sys, xml.etree.ElementTree as ET; assert ET.parse(sys.argv[1]).getroot().tag == "{http://www.w3.org/2000/svg}svg"' "$RUNNER_TEMP/workflow.svg"
+
+  snapshot:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Windows PowerShell 5.1
+        shell: powershell
+        run: ./.github/tests/test-snapshot.ps1
+      - name: PowerShell 7
+        shell: pwsh
+        run: ./.github/tests/test-snapshot.ps1

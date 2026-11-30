@@ -24,7 +24,7 @@
 Diff 或指定產物 → Findings → 必要時局部驗證 → 交付審查結果
 ```
 
-預設只載入本 Preset 所列規則。只委託複查時，交付依風險排序的 Findings，指出位置、影響、必修或待驗項目及已做的局部驗證。若本次也已授權修正，帶著原 Findings 與驗證結果接續 [Bug Fix](bug-fix.md)，修正後重驗受影響行為。
+預設只載入本 Preset 所列規則。只委託複查時，交付依風險排序的 Findings，指出位置、影響、必修或待驗項目及已做的局部驗證。若本次也已授權修正，帶著原 Findings 與驗證結果接續 [Bug Fix](bug-fix.md)，修正後重驗受影響行為。使用 Snapshot 時，保留已載入的規則，從專案已安裝的 Playbook 補讀 Bug Fix 所需的 Explore、Apply 或 Testing 模組。
 
 正式變更按需引用 Engine 產物與驗收；Lightweight 核對已確認方案。程式審查、規格一致性與實測結果分開回報；維持 Diff 優先及最多 10 項 Findings，不額外執行完整 Engine 流程。
 
