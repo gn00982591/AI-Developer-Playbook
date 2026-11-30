@@ -2,6 +2,8 @@
 
 所有正式確認後的 Playbook 更新記錄於此。
 
+自 v0.40 起，`main` 上的正式版次由 GitHub Actions 依本檔同版章節發布到 [Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)。
+
 ## v0.40 - 2026-11-30
 
 ### Changed

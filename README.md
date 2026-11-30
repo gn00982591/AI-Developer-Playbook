@@ -103,3 +103,5 @@ Stage: review
 - 更新 `CHANGELOG.md`。
 - 保留修改目的與原因。
 - 優先最小修改與規則重用。
+
+自 v0.40 起，正式版次進入 `main` 後，由 GitHub Actions 建立同版 Tag 並公開發布。[版次管理規則](agents/git.md#ai-developer-playbook-版次管理) · [GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)

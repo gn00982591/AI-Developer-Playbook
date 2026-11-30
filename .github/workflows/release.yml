@@ -1,0 +1,31 @@
+name: Publish Playbook releases
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - CHANGELOG.md
+      - .github/workflows/release.yml
+      - .github/scripts/publish_releases.py
+  workflow_dispatch:
+
+concurrency:
+  group: playbook-releases
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Publish versions recorded in CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/publish_releases.py

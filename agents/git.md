@@ -16,4 +16,8 @@
 
 正式更新時，將版本號、日期與更新摘要寫入 `CHANGELOG.md`，與本次變更一同提交。同步至 GitHub 後，核對 `main` 上的提交與版次紀錄。
 
-Playbook 的例行版次更新在 GitHub `main` 核對完成後結束，取消建立 Git Tag 和發佈 GitHub Release 的步驟。
+自 v0.40 起，在 `CHANGELOG.md` 新增正式版次標題，例如 `## v0.41 - 2026-12-01`。版號沿用 `v主版.次版`，需要時可加修訂號。該節填寫這版的變更與驗證，連同實作提交至 `main`。
+
+[Publish Playbook releases](../.github/workflows/release.yml) 會在 `main` 的變更紀錄或發布流程更新時執行。它從 v0.40 起補齊尚缺的正式 Release，在該版首次進入 `main` 的提交建立同名 Tag，並以該次提交的版本章節作為公開說明。已公開的版本可直接沿用。現有同名 Tag 若指向不同提交，工作流程會回報衝突。
+
+發布後從 [Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases) 核對版號、Tag 的提交與發布說明。若上次中斷，可到 [Publish Playbook releases](https://github.com/gn00982591/AI-Developer-Playbook/actions/workflows/release.yml) 選擇 **Run workflow**，指定 `main` 以接續發布。
