@@ -32,6 +32,29 @@ try {
     foreach ($Part in @('agents', 'presets', 'docs/security')) {
         Copy-Item -LiteralPath (Join-Path $Repo $Part) -Destination (Join-Path $Book $Part) -Recurse
     }
+    # Both new and existing projects must point management and development to the shared rules.
+    $EntryProject = Join-Path $Sandbox 'entry project [test]'
+    $InstalledBook = Join-Path $EntryProject '.agents/AI-Developer-Playbook'
+    [IO.Directory]::CreateDirectory((Split-Path -Parent $InstalledBook)) | Out-Null
+    Copy-Item -LiteralPath $Book -Destination $InstalledBook -Recurse
+    Copy-Item -LiteralPath (Join-Path $Repo 'templates') -Destination $InstalledBook -Recurse
+    $Installer = Join-Path $InstalledBook 'tools/install-project.ps1'
+    Copy-Item -LiteralPath (Join-Path $Repo 'tools/install-project.ps1') -Destination $Installer
+    $ProjectRules = Join-Path $EntryProject 'AGENTS.md'
+    $Marker = '<!-- ai-developer-playbook:document-maintenance -->'
+    & $Installer -ProjectPath $EntryProject
+    $NewRules = [IO.File]::ReadAllText($ProjectRules)
+    Check ($NewRules.Contains($Marker)) 'New project is missing the document maintenance entry'
+
+    $ExistingRules = "# Existing project`nTracker: project.xlsx`n"
+    [IO.File]::WriteAllText($ProjectRules, $ExistingRules)
+    & $Installer -ProjectPath $EntryProject
+    $UpdatedRules = [IO.File]::ReadAllText($ProjectRules)
+    Check ($UpdatedRules.StartsWith($ExistingRules)) 'Installation changed project-specific settings'
+    Check ([regex]::Matches($UpdatedRules, [regex]::Escape($Marker)).Count -eq 1) 'Expected one shared maintenance entry'
+    & $Installer -ProjectPath $EntryProject
+    Check ([IO.File]::ReadAllText($ProjectRules) -ceq $UpdatedRules) 'Repeated installation changed the registered rules'
+
     $Presets = Get-ChildItem -LiteralPath (Join-Path $Book 'presets') -Filter '*.md'
     foreach ($Item in $Presets) {
         & $Sync -Preset $Item.BaseName -ProjectPath $Project

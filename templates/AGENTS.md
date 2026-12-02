@@ -46,6 +46,14 @@
 新增、修改或審查程式時，先讀取專案既有的註解規範，並檢查受影響的註解、資料契約與 README。若專案未指定規範，使用 `.agents/AI-Developer-Playbook/agents/code-comments.md`。集中補寫時依該流程盤點並記錄驗證結果。
 <!-- /ai-developer-playbook:code-comments -->
 
+<!-- ai-developer-playbook:document-maintenance -->
+## 規格、工作紀錄與日常回填
+
+管理與開發 Agent 共用已安裝 Playbook 的規則。整理規格或工作紀錄時，讀取 `agents/core.md` 的「規格拆檔與工作紀錄」。回填進度時，讀取 `agents/project-progress.md` 的「更新流程」。使用 Snapshot 時優先讀其中對應的條文，舊快照缺少條文時從已安裝的 Playbook 補讀。
+
+在本專案入口填入規格索引、Markdown 待辦、完成紀錄位置、主管 Excel 路徑與追蹤編號方式，供兩種 Agent 定位同一筆紀錄。
+<!-- /ai-developer-playbook:document-maintenance -->
+
 <!-- ai-developer-playbook:project-progress -->
 ## 專案進度與追蹤表
 
