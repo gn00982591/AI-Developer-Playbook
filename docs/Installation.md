@@ -68,7 +68,7 @@ Playbook 保持獨立 Git Repository。若不將它納入業務專案控版，�
 .agents/AI-Developer-Playbook/
 ```
 
-Clone 或更新成功後，`install-project.ps1` 會在專案 `AGENTS.md` 登記開發資安、程式註解、專案進度、專案設定、週報與會議紀錄的入口。新專案以範本建立，既有專案保留原文並補登缺少的入口。舊版範本或下方範例已載入的進度、週報及會議紀錄規則可直接沿用。程式開發任務依[資安索引](security/README.md)載入適用主題。
+Clone 或更新成功後，`install-project.ps1` 會在專案 `AGENTS.md` 登記開發資安、程式註解、規格與工作紀錄、專案進度、專案設定、週報與會議紀錄的入口。新專案以範本建立，既有專案保留原文並補登缺少的入口。舊版範本或下方範例已載入的進度、週報及會議紀錄規則可直接沿用。程式開發任務依[資安索引](security/README.md)載入適用主題。
 
 首次安裝與更新只處理 Playbook 及其規則入口。`.ai-output/` 屬於執行任務時的產物目錄，安裝及更新都跳過：不建立、不掃描、不搬移、不清理。需要保存一次性成果時，依[專案進度規則](../agents/project-progress.md#專案建立與資料歸類)處理。
 
@@ -169,6 +169,7 @@ Project `AGENTS.md` 建議保存長期有效資訊：
 - `presets/` 與 `agents/` 均相對於 Playbook 根目錄。
 - 使用 Snapshot 模式時，優先讀取 `.ai-rules/` 中本次所需規則。
 - 按需讀取，不掃描或載入整份 Playbook。
+- 管理與開發 Agent 整理規格或歷程時共用 `agents/core.md` 的「規格拆檔與工作紀錄」，回填進度時共用下列進度規則。舊快照缺少所需條文時從已安裝的 Playbook 補讀。
 - 建立、接續專案、專案控版、整理專案資料夾或更新進度時，載入 `agents/project-progress.md`；Snapshot 無同名檔時從 Playbook 補讀。
 - 產出週報時載入 `agents/weekly-report.md`，若也更新進度，同時載入 `agents/project-progress.md`。Snapshot 缺少所需的同名規則時從 Playbook 補讀。
 - 整理會議紀錄時載入 `agents/meeting-minutes.md`，依六大分類整理並檢查 PDF。
