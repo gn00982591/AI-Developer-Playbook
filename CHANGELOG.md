@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.47 - 2026-12-02
+
+## What's Changed
+* 讀回時核實事項身分，補上工作簿驗收受阻的續作流程 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/11
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.46...v0.47
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.47)
+
 ## v0.46 - 2026-12-02
 
 ## What's Changed
