@@ -211,7 +211,7 @@ Project/
 2. Playbook 不複製同一份 spec / plan / tasks。
 3. `requirements/` 只補 Spec 前的來源與分析缺口。
 4. `.ai-output/` 不當正式 Spec Source of Truth。
-5. 正式文件確認後才進 `docs/`。
+5. 正式文件確認後歸入專案指定的階段或文件目錄。上圖以 `docs/` 為例。
 
 主規格以 `main-specs/README.md` 為預設入口，專案已有等效索引時可在 `AGENTS.md` 指定。索引指到規格引擎或受控文件的有效條文。自管規格按業務模組存放，讀取、整理及生效後同步依 [主規格流程](Main_Spec_Workflow.md)。
 

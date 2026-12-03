@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+from xml.etree import ElementTree
 from zipfile import ZipFile
 
 
@@ -144,6 +145,15 @@ class ReleaseRecovery(unittest.TestCase):
             publisher.main()
             self.assertEqual(len(self.uploads), 4)
             self.assertEqual(len(self.created), 2)
+
+
+class ProgressTemplate(unittest.TestCase):
+    def test_filter_covers_the_progress_table(self):
+        with ZipFile(ROOT / "templates/project-progress.xlsx") as workbook:
+            table = ElementTree.fromstring(workbook.read("xl/tables/table1.xml"))
+        auto_filter = table.find("{*}autoFilter")
+        self.assertIsNotNone(auto_filter)
+        self.assertEqual(auto_filter.get("ref"), table.get("ref"))
 
 
 class RepositoryInventory(unittest.TestCase):
