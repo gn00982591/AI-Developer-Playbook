@@ -38,13 +38,18 @@ try {
     [IO.Directory]::CreateDirectory((Split-Path -Parent $InstalledBook)) | Out-Null
     Copy-Item -LiteralPath $Book -Destination $InstalledBook -Recurse
     Copy-Item -LiteralPath (Join-Path $Repo 'templates') -Destination $InstalledBook -Recurse
+    Copy-Item -LiteralPath (Join-Path $Repo 'docs/Main_Spec_Workflow.md') -Destination (Join-Path $InstalledBook 'docs')
     $Installer = Join-Path $InstalledBook 'tools/install-project.ps1'
     Copy-Item -LiteralPath (Join-Path $Repo 'tools/install-project.ps1') -Destination $Installer
     $ProjectRules = Join-Path $EntryProject 'AGENTS.md'
     $Marker = '<!-- ai-developer-playbook:document-maintenance -->'
+    $MainSpecMarker = '<!-- ai-developer-playbook:main-specs -->'
+    $MainSpecGuide = '.agents/AI-Developer-Playbook/docs/Main_Spec_Workflow.md'
     & $Installer -ProjectPath $EntryProject
     $NewRules = [IO.File]::ReadAllText($ProjectRules)
     Check ($NewRules.Contains($Marker)) 'New project is missing the document maintenance entry'
+    Check ($NewRules.Contains($MainSpecMarker) -and $NewRules.Contains($MainSpecGuide)) 'New project is missing the main specification entry'
+    Check (Test-Path -LiteralPath (Join-Path $EntryProject $MainSpecGuide) -PathType Leaf) 'Main specification guide is missing'
 
     $ExistingRules = "# Existing project`nTracker: project.xlsx`n"
     [IO.File]::WriteAllText($ProjectRules, $ExistingRules)
@@ -52,6 +57,8 @@ try {
     $UpdatedRules = [IO.File]::ReadAllText($ProjectRules)
     Check ($UpdatedRules.StartsWith($ExistingRules)) 'Installation changed project-specific settings'
     Check ([regex]::Matches($UpdatedRules, [regex]::Escape($Marker)).Count -eq 1) 'Expected one shared maintenance entry'
+    Check ([regex]::Matches($UpdatedRules, [regex]::Escape($MainSpecMarker)).Count -eq 1) 'Expected one main specification entry'
+    Check ($UpdatedRules.Contains($MainSpecGuide)) 'Existing project is missing the main specification guide reference'
     & $Installer -ProjectPath $EntryProject
     Check ([IO.File]::ReadAllText($ProjectRules) -ceq $UpdatedRules) 'Repeated installation changed the registered rules'
 

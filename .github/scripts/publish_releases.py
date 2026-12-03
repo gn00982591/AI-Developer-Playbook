@@ -175,16 +175,29 @@ def build_package(path, sha, changelog):
                 package.writestr(member, data)
 
 
-def upload_package(sha, release, changelog, name, replace_incomplete):
+def asset_is_uploaded(asset):
+    return asset is not None and asset["state"] == "uploaded" and asset["size"] > 0
+
+
+def asset_is_verified(asset):
+    digest = asset.get("digest") if asset else None
+    return (asset_is_uploaded(asset) and bool(digest) and
+            asset.get("label") == f"Verified {digest}")
+
+
+def upload_package(sha, release, changelog, name, asset):
     tag = release["tag_name"]
     contents = changelog_through(changelog, tag)
     with TemporaryDirectory() as temp:
         path = Path(temp) / name
         build_package(path, sha, contents)
-        upload = ["gh", "release", "upload", tag, str(path), "--repo", REPO]
-        if replace_incomplete:
-            upload.append("--clobber")
-        subprocess.run(upload, check=True)
+        if not asset_is_uploaded(asset):
+            upload = ["gh", "release", "upload", tag, str(path), "--repo", REPO]
+            if asset is not None:
+                upload.append("--clobber")
+            subprocess.run(upload, check=True)
+        assets = api(f"releases/{release['id']}")["assets"]
+        uploaded = next(item for item in assets if item["name"] == name)
         received = Path(temp) / "downloaded.zip"
         subprocess.run(["gh", "release", "download", tag, "--repo", REPO, "--pattern", name,
                         "--output", str(received)], check=True)
@@ -196,6 +209,11 @@ def upload_package(sha, release, changelog, name, replace_incomplete):
             first = HEADING.search(saved_log)
             if package.testzip() or saved_log != contents or not first or first[1] != tag:
                 raise ValueError(f"Release package verification failed for {name}")
+        expected_digest = f"sha256:{digest}"
+        if uploaded.get("digest") != expected_digest:
+            raise ValueError(f"GitHub asset digest differs from {name}")
+        api(f"releases/assets/{uploaded['id']}", method="PATCH",
+            data={"label": f"Verified {expected_digest}"})
         print(f"Verified {name} commit={sha} changelog={tag} sha256={digest}", flush=True)
 
 
@@ -244,14 +262,14 @@ def main():
             pending_entries.append(release)
         name = f"AI-Developer-Playbook-{tag}.zip"
         asset = next((item for item in release["assets"] if item["name"] == name), None)
-        if not asset or asset["state"] != "uploaded" or not asset["size"]:
-            pending_packages.append((sha, release, name, asset is not None))
+        if not asset_is_verified(asset):
+            pending_packages.append((sha, release, name, asset))
         previous_tag, previous_sha = tag, sha
 
     if pending_entries or pending_packages:
         changelog = record_releases(pending_entries)
-        for sha, release, name, incomplete in pending_packages:
-            upload_package(sha, release, changelog, name, incomplete)
+        for sha, release, name, asset in pending_packages:
+            upload_package(sha, release, changelog, name, asset)
     else:
         print("All main pushes, changelog entries and release packages are up to date.")
 
