@@ -146,6 +146,16 @@ class ReleaseRecovery(unittest.TestCase):
             self.assertEqual(len(self.created), 2)
 
 
+class RepositoryInventory(unittest.TestCase):
+    def test_structure_index_covers_tracked_files(self):
+        tracked = subprocess.check_output(
+            ["git", "ls-files", "-z"], cwd=ROOT
+        ).decode("utf-8").split("\0")
+        index = (ROOT / "docs/Repository_Structure.md").read_text(encoding="utf-8")
+        links = set(re.findall(r"\]\(\.\./([^#)]+)\)", index))
+        self.assertEqual(links, set(filter(None, tracked)))
+
+
 class DirectStage(unittest.TestCase):
     def test_writes_use_the_same_verification_gate(self):
         doc = (ROOT / "docs/Workflow.md").read_text(encoding="utf-8")

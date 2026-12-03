@@ -3,16 +3,6 @@ name: Verify Playbook workflows
 on:
   pull_request:
     branches: [main]
-    paths:
-      - '.github/**'
-      - 'tools/**'
-      - 'templates/**'
-      - 'presets/**'
-      - 'agents/**'
-      - 'docs/Workflow.md'
-      - 'docs/Main_Spec_Workflow.md'
-      - 'docs/Preset_Sync.md'
-      - 'docs/security/**'
 
 permissions:
   contents: read

@@ -14,7 +14,7 @@ Reuse afterward.
 - 下一階段優先沿用上一階段成果。
 - 只有資訊明確不足時才補充必要搜尋。
 - Search first，Read only relevant files。
-- 避免全 Repository 掃描、無關 Dependency 分析與重複解釋整個系統。
+- 全面審查按完整檔案樹各查一次並沿用結果。其他任務避免全 Repository 掃描、無關 Dependency 分析與重複解釋整個系統。
 - 採 Minimal Change 與 Minimal Test Scope。
 - Archive 不重新讀大量 Source Code。
 
