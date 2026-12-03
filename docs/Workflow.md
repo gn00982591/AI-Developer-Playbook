@@ -130,6 +130,8 @@ flowchart TD
 
 ## 圖中步驟的執行條件
 
+- **主規格讀取與維護：**總流程的「讀專案與必要規則」「實作依據與驗收條件」及「交付／歸檔」接續[主規格流程](Main_Spec_Workflow.md)。直接進入需求、設計、實作或審查 Stage 時，也從該圖核對一次，沿用本次已查過的規格與證據。
+
 - **需求先分流：**大型、新系統或不確定需求優先 Spec Kit；既有系統正式變更優先 OpenSpec；小型且明確變更採 Lightweight Flow。不要求兩套 Spec Engine 同時執行，也不複製它們的正式產物。Requirement Workspace 只在需要時保存來源與分析；已完成需求整理時沿用既有結論。
 - **直接指定 Stage** 時依該階段的輸入與完成條件執行。`apply` 或 `sql` 有實際修改時，接回同一個 `verify`。既有證據須涵蓋目前的 Diff、驗收條件及執行環境，其餘必要項目補驗。只委託探索、需求整理或審查時，交付 Findings、建議路徑或審查結論即可。直接執行的 Review 已計入本次任務。
 - **規則按需載入：**Stage 引用既有 Rule Module；畫圖時選 Diagram Profile，Modifier 調整本次輸出。需要時查 Registry 與 Data References。

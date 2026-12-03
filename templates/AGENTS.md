@@ -78,9 +78,16 @@
 建立、接續或整理專案前，從已安裝 Playbook 的 `agents/project-progress.md` 讀取「專案建立與資料歸類」。這一步直接使用已安裝版本，包含舊版 `.ai-rules/` Snapshot 的專案。從本專案或子專案入口確認正式範本、資料夾結構與內容範圍，再開始產檔。專案進度 Excel 未另有適用的指定範本時，採用已安裝 Playbook 的紅色抬頭範本 `.agents/AI-Developer-Playbook/templates/project-progress.xlsx`。
 <!-- /ai-developer-playbook:project-setup -->
 
+<!-- ai-developer-playbook:main-specs -->
+## 主規格
+
+需求討論、設計、實作或審查時，先讀本專案指定的主規格索引，預設查 `main-specs/README.md`。沿索引讀完受影響的條文、必讀相依與驗收。索引缺項時回查既有權威來源，記錄仍缺的來源或決策。詳細流程見 `.agents/AI-Developer-Playbook/docs/Main_Spec_Workflow.md`。
+<!-- /ai-developer-playbook:main-specs -->
+
 ## 專案指定來源（有指定時填寫）
 
 - 正式範本（含用途與可開啟路徑）：
+- 主規格索引（預設 `main-specs/README.md`，既有索引可指定實際路徑）：
 - 已確認的資料夾結構或流程入口：
 - 內容範圍（例如支援案的 `Include only support-related content.`）：
 

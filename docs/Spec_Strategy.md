@@ -199,6 +199,7 @@ Project/
 ├─ .specify/                 # Spec Kit 自己管理（使用 Spec Kit 時）
 ├─ specs/...                 # Spec Kit feature artifacts（依其版本/設定）
 ├─ openspec/                 # OpenSpec 自己管理（使用 OpenSpec 時）
+├─ main-specs/               # 主規格索引及依業務模組分類的自管規格
 ├─ requirements/             # Playbook 可選 Requirement Workspace
 ├─ .ai-output/               # 一次性 AI 產物
 └─ docs/                     # 已確認正式文件
@@ -211,6 +212,8 @@ Project/
 3. `requirements/` 只補 Spec 前的來源與分析缺口。
 4. `.ai-output/` 不當正式 Spec Source of Truth。
 5. 正式文件確認後才進 `docs/`。
+
+主規格以 `main-specs/README.md` 為預設入口，專案已有等效索引時可在 `AGENTS.md` 指定。索引指到規格引擎或受控文件的有效條文。自管規格按業務模組存放，讀取、整理及生效後同步依 [主規格流程](Main_Spec_Workflow.md)。
 
 ## 8. 與既有 Preset / Stage 的關係
 

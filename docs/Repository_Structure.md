@@ -46,6 +46,7 @@
         - [Architecture_Definitions.md](../docs/Architecture_Definitions.md)
         - [Stage_Execution.md](../docs/Stage_Execution.md)
         - [Spec_Strategy.md](../docs/Spec_Strategy.md)
+        - [Main_Spec_Workflow.md](../docs/Main_Spec_Workflow.md)
         - [OPSX_Workflow.md](../docs/OPSX_Workflow.md)
         - [Token_Saving.md](../docs/Token_Saving.md)
         - [Preset_Application.md](../docs/Preset_Application.md)
@@ -54,6 +55,7 @@
     - **templates/** — 專案規則與交付範本
 
         - [AGENTS.md](../templates/AGENTS.md)
+        - **main-specs/** — [主規格索引範本](../templates/main-specs/README.md)、[規格範本](../templates/main-specs/spec-template.md)
         - [project-progress.xlsx](../templates/project-progress.xlsx) — 紅色抬頭專案進度追蹤表
 
     - **tools/** — 安裝、同步與相容工具
