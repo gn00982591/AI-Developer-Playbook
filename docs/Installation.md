@@ -39,7 +39,7 @@ if ($LASTEXITCODE -eq 0) { & "D:\WorkGit\YFYTMSWeb\.agents\AI-Developer-Playbook
 後續更新：
 
 ```powershell
-# 更新此專案使用的 Playbook；有本地修改或分支分歧時停止。
+# 更新此專案使用的 Playbook；分支分歧或更新會覆寫本機未提交修改時停止。
 git -C "D:\WorkGit\YFYTMSWeb\.agents\AI-Developer-Playbook" pull --ff-only
 if ($LASTEXITCODE -eq 0) { & "D:\WorkGit\YFYTMSWeb\.agents\AI-Developer-Playbook\tools\install-project.ps1" -ProjectPath "D:\WorkGit\YFYTMSWeb" }
 ```
@@ -57,7 +57,7 @@ git clone https://github.com/gn00982591/AI-Developer-Playbook.git "D:\WorkGit\YF
 後續更新：
 
 ```bat
-REM 更新此專案使用的 Playbook；有本地修改或分支分歧時停止。
+REM 更新此專案使用的 Playbook；分支分歧或更新會覆寫本機未提交修改時停止。
 git -C "D:\WorkGit\YFYTMSWeb\.agents\AI-Developer-Playbook" pull --ff-only && powershell.exe -NoProfile -File "D:\WorkGit\YFYTMSWeb\.agents\AI-Developer-Playbook\tools\install-project.ps1" -ProjectPath "D:\WorkGit\YFYTMSWeb"
 ```
 

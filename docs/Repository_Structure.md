@@ -4,7 +4,17 @@
 
 - **AI-Developer-Playbook/**
 
+    - **.github/** — 發布、測試與驗證
+
+        - [scripts/publish_releases.py](../.github/scripts/publish_releases.py)
+        - [tests/test-snapshot.ps1](../.github/tests/test-snapshot.ps1)
+        - [tests/test_playbook.py](../.github/tests/test_playbook.py)
+        - [workflows/release.yml](../.github/workflows/release.yml)
+        - [workflows/verify-playbook.yml](../.github/workflows/verify-playbook.yml)
+
     - **agents/** — 共用規則
+
+        - [code-comments.md](../agents/code-comments.md)
 
         - [core.md](../agents/core.md)
         - [meeting-minutes.md](../agents/meeting-minutes.md)
@@ -52,6 +62,15 @@
         - [Preset_Application.md](../docs/Preset_Application.md)
         - [Preset_Sync.md](../docs/Preset_Sync.md)
 
+        - **security/** — 開發資安索引與主題
+
+            - [AI與雲端整合.md](../docs/security/AI與雲端整合.md)
+            - [README.md](../docs/security/README.md)
+            - [套件建置與部署.md](../docs/security/套件建置與部署.md)
+            - [敏感資料與稽核復原.md](../docs/security/敏感資料與稽核復原.md)
+            - [身分授權與資料存取.md](../docs/security/身分授權與資料存取.md)
+            - [輸入輸出與外部連線.md](../docs/security/輸入輸出與外部連線.md)
+
     - **templates/** — 專案規則與交付範本
 
         - [AGENTS.md](../templates/AGENTS.md)
@@ -65,6 +84,8 @@
         - [README.md](../tools/README.md)
 
     - [README.md](../README.md)
+    - [AGENTS.md](../AGENTS.md)
+
     - [CHANGELOG.md](../CHANGELOG.md)
 
 工作執行順序請見 [Playbook 工作流程](Workflow.md)。實際 Project 的資料夾責任請見 [Architecture Definitions](Architecture_Definitions.md) 與 [Spec Strategy](Spec_Strategy.md)。
