@@ -169,6 +169,7 @@ flowchart TD
 - [Usage](Usage.md)：日常入口、流程選擇與 Stage 串接。
 - [Stage Execution](Stage_Execution.md)：同一任務的 Context 延續與規則載入。
 - [Bug Fix](../presets/bug-fix.md)、[SQL Change](../presets/sql-change.md) 與 [New Feature](../presets/new-feature.md) 定義實作入口及各自的驗收條件。
+- 全面審查使用 `Stage: review`，依目標提交的完整檔案樹逐檔核對並交付全部發現。
 - [Review Lite](../presets/review-lite.md) 與 [Code Review Rules](../agents/code-review.md) 定義審查範圍及授權修正的接續方式。
 - [Architecture Definitions](Architecture_Definitions.md)：Preset、Workflow、Stage、Rule Module、Profile、Modifier 與產物責任。
 - [Data Access](Data_Access.md) 與 [Data Access Rules](../agents/data-access.md)：資料存取前置檢查、效能阻擋、多資料庫及 MD 同步。

@@ -191,7 +191,9 @@ def upload_package(sha, release, changelog, name, asset):
     with TemporaryDirectory() as temp:
         path = Path(temp) / name
         build_package(path, sha, contents)
-        if not asset_is_uploaded(asset):
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        expected_digest = f"sha256:{digest}"
+        if not asset_is_uploaded(asset) or asset.get("digest") != expected_digest:
             upload = ["gh", "release", "upload", tag, str(path), "--repo", REPO]
             if asset is not None:
                 upload.append("--clobber")
@@ -201,7 +203,6 @@ def upload_package(sha, release, changelog, name, asset):
         received = Path(temp) / "downloaded.zip"
         subprocess.run(["gh", "release", "download", tag, "--repo", REPO, "--pattern", name,
                         "--output", str(received)], check=True)
-        digest = hashlib.sha256(path.read_bytes()).hexdigest()
         if hashlib.sha256(received.read_bytes()).hexdigest() != digest:
             raise ValueError(f"Downloaded asset differs from {name}")
         with ZipFile(received) as package:
@@ -209,7 +210,6 @@ def upload_package(sha, release, changelog, name, asset):
             first = HEADING.search(saved_log)
             if package.testzip() or saved_log != contents or not first or first[1] != tag:
                 raise ValueError(f"Release package verification failed for {name}")
-        expected_digest = f"sha256:{digest}"
         if uploaded.get("digest") != expected_digest:
             raise ValueError(f"GitHub asset digest differs from {name}")
         api(f"releases/assets/{uploaded['id']}", method="PATCH",

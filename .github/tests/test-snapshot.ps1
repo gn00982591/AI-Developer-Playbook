@@ -68,10 +68,16 @@ try {
         $Expected = @(foreach ($Line in (Get-Content -LiteralPath $Item.FullName -Encoding UTF8)) {
             if ($Line -match '`(agents/[^`]+\.md)`') {
                 $File = Get-Item -LiteralPath (Join-Path $Book $Matches[1])
-                $File.Name + '=' + (Get-FileHash -LiteralPath $File.FullName).Hash
+                $Rule = [IO.File]::ReadAllText($File.FullName).Replace('](../docs/security/', '](security/')
+                $Copied = [IO.File]::ReadAllText((Join-Path $Target $File.Name))
+                Check ($Copied -ceq $Rule) "Snapshot content differs for $($File.Name)"
+                foreach ($Link in [regex]::Matches($Copied, '\]\((security/[^)#]+)(?:#[^)]*)?\)')) {
+                    Check (Test-Path -LiteralPath (Join-Path $Target $Link.Groups[1].Value) -PathType Leaf) 'Missing snapshot security topic'
+                }
+                $File.Name
             }
         }) | Sort-Object -Unique
-        $Actual = @(Files-In $Target | Where-Object { $_ -notmatch '^security[/\\]' })
+        $Actual = @(Get-ChildItem -LiteralPath $Target -File | ForEach-Object Name)
         Check (@(Compare-Object $Expected $Actual).Count -eq 0) "Rules differ for $($Item.BaseName)"
         Check (@(Compare-Object @(Files-In (Join-Path $Book 'docs/security')) @(Files-In (Join-Path $Target 'security'))).Count -eq 0) 'Security topics differ'
     }

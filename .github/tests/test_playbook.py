@@ -94,6 +94,18 @@ class ReleaseRecovery(unittest.TestCase):
         release["assets"] = [{"name": name, "state": "uploaded", "size": path.stat().st_size,
                               "digest": "sha256:test", "label": "Verified sha256:test"}]
 
+    def test_wrong_uploaded_digest_replaces_asset_before_verification(self):
+        asset = {"state": "uploaded", "size": 5, "digest": "sha256:wrong"}
+        with (patch.object(publisher, "build_package",
+                           side_effect=lambda path, *_: path.write_bytes(b"expected")),
+              patch.object(subprocess, "run", side_effect=RuntimeError("upload attempted")) as run):
+            with self.assertRaisesRegex(RuntimeError, "upload attempted"):
+                publisher.upload_package(self.base, {"tag_name": "v0.40"}, self.changelog,
+                                         "package.zip", asset)
+        args = run.call_args.args[0]
+        self.assertEqual(args[:4], ["gh", "release", "upload", "v0.40"])
+        self.assertIn("--clobber", args)
+
     def test_skipped_batch_merge_bot_and_partial_retry(self):
         real_output = publisher.output
 
