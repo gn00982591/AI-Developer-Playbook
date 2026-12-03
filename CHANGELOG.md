@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.55 - 2026-12-03
+
+## What's Changed
+* 保存七份去識別化資安來源快照 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/17
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.54...v0.55
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.55)
+
 ## v0.54 - 2026-12-03
 
 ## What's Changed
