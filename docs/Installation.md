@@ -170,6 +170,7 @@ Project `AGENTS.md` 建議保存長期有效資訊：
 - 使用 Snapshot 模式時，優先讀取 `.ai-rules/` 中本次所需規則。
 - 按需讀取，不掃描或載入整份 Playbook。
 - 管理與開發 Agent 整理規格或歷程時共用 `agents/core.md` 的「規格拆檔與工作紀錄」，回填進度時共用下列進度規則。舊快照缺少所需條文時從已安裝的 Playbook 補讀。
+- 主規格索引預設為專案根目錄的 `main-specs/README.md`。已有等效索引時，在此填寫實際路徑。沿索引核對受影響條文、必要相依與驗收，詳見 [主規格流程](.agents/AI-Developer-Playbook/docs/Main_Spec_Workflow.md)。
 - 建立、接續專案、專案控版、整理專案資料夾或更新進度時，載入 `agents/project-progress.md`；Snapshot 無同名檔時從 Playbook 補讀。
 - 產出週報時載入 `agents/weekly-report.md`，若也更新進度，同時載入 `agents/project-progress.md`。Snapshot 缺少所需的同名規則時從 Playbook 補讀。
 - 整理會議紀錄時載入 `agents/meeting-minutes.md`，依六大分類整理並檢查 PDF。

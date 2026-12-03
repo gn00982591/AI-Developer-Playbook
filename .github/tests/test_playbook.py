@@ -72,7 +72,7 @@ class ReleaseRecovery(unittest.TestCase):
         else:
             self.fail(f"Unexpected request: {method} {path}")
 
-    def upload(self, sha, release, changelog, name, replace_incomplete):
+    def upload(self, sha, release, changelog, name, asset):
         tag = release["tag_name"]
         path = Path(name)
         log = publisher.changelog_through(changelog, tag)
@@ -90,8 +90,9 @@ class ReleaseRecovery(unittest.TestCase):
             self.assertIn(release["body"], packaged)
             self.assertEqual(archive.read(prefix + "payload.bin"),
                              subprocess.check_output(["git", "show", f"{sha}:payload.bin"]))
-        self.uploads.append((tag, replace_incomplete))
-        release["assets"] = [{"name": name, "state": "uploaded", "size": path.stat().st_size}]
+        self.uploads.append((tag, asset["state"] if asset else None))
+        release["assets"] = [{"name": name, "state": "uploaded", "size": path.stat().st_size,
+                              "digest": "sha256:test", "label": "Verified sha256:test"}]
 
     def test_skipped_batch_merge_bot_and_partial_retry(self):
         real_output = publisher.output
@@ -120,11 +121,16 @@ class ReleaseRecovery(unittest.TestCase):
             self.pushes.clear()  # The old push may no longer appear in the activity list.
             publisher.main()
             publisher.main()
-            self.assertEqual(self.uploads, [("v0.41", False), ("v0.42", False)])
+            self.assertEqual(self.uploads, [("v0.41", None), ("v0.42", None)])
             self.assertEqual(publisher.HEADING.findall(self.changelog), ["v0.42", "v0.41", "v0.40"])
             self.published["v0.41"]["assets"][0].update(state="starter", size=0)
             publisher.main()
-            self.assertEqual(self.uploads[-1], ("v0.41", True))
+            self.assertEqual(self.uploads[-1], ("v0.41", "starter"))
+            self.published["v0.42"]["assets"][0].pop("label")
+            publisher.main()
+            self.assertEqual(self.uploads[-1], ("v0.42", "uploaded"))
+            publisher.main()
+            self.assertEqual(len(self.uploads), 4)
             self.assertEqual(len(self.created), 2)
 
 
@@ -134,6 +140,10 @@ class DirectStage(unittest.TestCase):
         diagram = doc.split("```mermaid\n", 1)[1].split("```", 1)[0]
         edges = re.findall(r"^\s*(\w+)\s+-->\|([^|]+)\|\s+(\w+)", diagram, re.M)
         stage = [(label, target) for source, label, target in edges if source == "S"]
+        self.assertEqual({source for source, _, target in edges if target == "S"}, {"DS", "DG"})
+        self.assertIn(("DS", "apply 或 sql 含實作", "DG"), edges)
+        self.assertIn(("DG", "已齊", "S"), edges)
+        self.assertIn(("DG", "缺必要來源、決策或授權", "N"), edges)
         self.assertTrue(any("apply" in label and "sql" in label and target == "K" for label, target in stage))
         self.assertEqual([target for label, target in stage if "唯讀" in label], ["R"])
         self.assertFalse(any(target in {"M", "O"} for _, target in stage))
