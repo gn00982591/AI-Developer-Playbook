@@ -71,6 +71,16 @@
             - [身分授權與資料存取.md](../docs/security/身分授權與資料存取.md)
             - [輸入輸出與外部連線.md](../docs/security/輸入輸出與外部連線.md)
 
+    - **references/security/2026-11-16/** — 去識別化來源快照
+
+        - [AI與雲端整合.md](../references/security/2026-11-16/AI與雲端整合.md)
+        - [README.md](../references/security/2026-11-16/README.md)
+        - [來源與版本核對.md](../references/security/2026-11-16/來源與版本核對.md)
+        - [套件建置與部署.md](../references/security/2026-11-16/套件建置與部署.md)
+        - [敏感資料與稽核復原.md](../references/security/2026-11-16/敏感資料與稽核復原.md)
+        - [身分授權與資料存取.md](../references/security/2026-11-16/身分授權與資料存取.md)
+        - [輸入輸出與外部連線.md](../references/security/2026-11-16/輸入輸出與外部連線.md)
+
     - **templates/** — 專案規則與交付範本
 
         - [AGENTS.md](../templates/AGENTS.md)
