@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.51 - 2026-12-03
+
+## What's Changed
+* 補齊實作關卡、主規格驗證與發布續驗 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/13
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.50...v0.51
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.51)
+
 ## v0.50 - 2026-12-03
 
 ### 變更提交
