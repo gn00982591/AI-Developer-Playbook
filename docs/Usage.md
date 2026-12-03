@@ -300,7 +300,7 @@ Stage: review
 審查 Diff 或指定產物 → 列出 Findings → 必要時局部驗證 → 交付結果
 ```
 
-純審查交付問題位置、影響與驗證限制。有必修項目時標明受審變更的狀態。已授權修正時才帶著該項 Findings 接續 [Bug Fix](../presets/bug-fix.md)，並重驗修正結果。僅需審查時使用 [Review Lite](../presets/review-lite.md)。
+純審查交付問題位置、影響與驗證限制。有必修項目時標明受審變更的狀態。已授權修正時才帶著該項 Findings 接續 [Bug Fix](../presets/bug-fix.md)，並重驗修正結果。全面審查使用 `Stage: review`，依 [Code Review Rules](../agents/code-review.md) 核對目標提交的完整檔案樹，列出全部發現。僅複查本次變更時使用 [Review Lite](../presets/review-lite.md)。
 
 ## 10. Stage / Skill 與 Rule Module 對應
 

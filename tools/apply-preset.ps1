@@ -81,6 +81,13 @@ try {
         if ([IO.File]::Exists($Copy)) { throw "Two preset rules use the same filename: $Copy" }
         Copy-Item -LiteralPath $Source -Destination $Copy -Force
         Confirm-Copy $Source $Copy
+        # Snapshot security topics live alongside the flattened rule files.
+        $Original = [IO.File]::ReadAllText($Copy)
+        $Rendered = $Original.Replace('](../docs/security/', '](security/')
+        if ($Rendered -cne $Original) {
+            [IO.File]::WriteAllText($Copy, $Rendered)
+            if ([IO.File]::ReadAllText($Copy) -cne $Rendered) { throw "Snapshot rule differs: $Copy" }
+        }
     }
 
     if (-not (Test-Path -LiteralPath (Join-Path $SecuritySource 'README.md') -PathType Leaf)) {
