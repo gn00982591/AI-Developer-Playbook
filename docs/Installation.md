@@ -108,7 +108,7 @@ openspec init
 
 ## 4. 實際 Project 的基本結構
 
-下列範例使用位於 Project 根目錄的 `.agents/` 安裝 Playbook，並由 Playbook 自身的 Git repository 管理共用規則與版本。若依專案階段移動安裝位置，依專案進度規則同步更新引用與忽略設定。
+下列範例使用位於 Project 根目錄的 `.agents/` 安裝 Playbook，並由 Playbook 自身的 Git repository 管理共用規則與版本。安裝腳本會核對 `.agents/AI-Developer-Playbook/`。整理專案階段資料夾時保留此安裝位置，以便後續更新與重跑安裝。
 
 ```text
 YFYTMSWeb/
