@@ -29,8 +29,7 @@ flowchart TD
     Y -->|缺必要資料來源| N
     C -->|直接指定 Stage| DS{"本次 Stage 會修改實作？"}
     DS -->|apply 或 sql 含實作| DG{"已確認實作依據、驗收條件及修改授權？"}
-    DG -->|已齊且為新功能| NF
-    DG -->|已齊且為其他變更| S["核對輸入，執行指定 Stage 並檢查結果"]
+    DG -->|已齊，含適用的 UI 確認與資料定義| S["核對輸入，執行指定 Stage 並檢查結果"]
     DG -->|本次可補齊依據與驗收條件| DP["依既有路徑補齊規格、Tasks 或方案與驗收條件"]
     DP --> DG
     DG -->|缺必要來源、決策或授權| N
@@ -117,14 +116,26 @@ flowchart TD
     CONF -->|待回覆| N
     CONF -->|已確認| BUILD
     NF -->|無| BUILD["Apply：依序完成適用步驟"]
-    BUILD --> DB["Table"] --> PROC["SP"] --> SHOW["查詢呈現：優先使用已完成的元件"] --> ENT["Entity Update"] --> K
+    BUILD --> DB["依序核對適用的 Table、SP，沿用符合需求的定義，只實作差異"]
+    DB --> PRESENT{"本次含查詢畫面？"}
+    PRESENT -->|是| SHOW["查詢呈現：用已完成的元件接實際查詢，核對資料與空結果"]
+    PRESENT -->|否| EQ
+    SHOW --> EQ{"本次需要 Entity Update？"}
+    EQ -->|是| ENT["Entity Update：依 Tasks 執行並驗證模型映射、資料寫回或兩者"] --> K
+    EQ -->|否| K
     AC -->|已齊且本次實作其他變更| J["apply / sql：實作，涉及資料存取時同步相關 MD"]
     AC -->|本次可補齊| PREP["依所選路徑補齊規格、Tasks 或方案與驗收條件"]
     PREP --> AC
     AC -->|缺必要來源、決策或授權| N
     J --> K["verify：沿用涵蓋本次變更的有效結果，補做必要 Build / Test / Diff"]
     K -->|必要驗證通過| R
-    K -->|失敗且已授權在原方案內修正| J
+    K -->|失敗且已授權修正| FIX{"修正影響已確認的畫面欄位或操作流程？"}
+    FIX -->|是| REUI["調整核心畫面，由需求方重新確認變更處"]
+    REUI -->|已確認| RETRY
+    REUI -->|需調整| REUI
+    REUI -->|待回覆| N
+    FIX -->|否| RETRY["在原委託範圍修正受影響步驟，例如查詢結果綁定"]
+    RETRY --> K
     K -->|須重新定位原因或分流，且在授權內| C
     K -->|驗證受阻、必要項目未執行或缺修正授權| N
     S -->|apply 或 sql 已修改實作| K
