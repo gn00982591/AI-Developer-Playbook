@@ -115,8 +115,8 @@ flowchart TD
     CONF -->|需調整| UI
     CONF -->|待回覆| N
     CONF -->|已確認| BUILD
-    NF -->|無| BUILD["Apply：依序完成適用步驟"]
-    BUILD --> DB["依序核對適用的 Table、SP，沿用符合需求的定義，只實作差異"]
+    NF -->|無| BUILD["Apply：依 Tasks 逐步執行並回寫證據"]
+    BUILD --> DB["Table → SP：核對定義，只改差異"]
     DB --> PRESENT{"本次含查詢畫面？"}
     PRESENT -->|是| SHOW["查詢呈現：用已完成的元件接實際查詢，核對資料與空結果"]
     PRESENT -->|否| EQ
@@ -127,7 +127,7 @@ flowchart TD
     AC -->|本次可補齊| PREP["依所選路徑補齊規格、Tasks 或方案與驗收條件"]
     PREP --> AC
     AC -->|缺必要來源、決策或授權| N
-    J --> K["verify：沿用涵蓋本次變更的有效結果，補做必要 Build / Test / Diff"]
+    J --> K["Verify：逐項核對 Tasks 與有效證據，補驗缺項"]
     K -->|必要驗證通過| R
     K -->|失敗且已授權修正| FIX{"修正影響已確認的畫面欄位或操作流程？"}
     FIX -->|是| REUI["調整核心畫面，由需求方重新確認變更處"]
