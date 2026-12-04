@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.70 - 2026-12-04
+
+## What's Changed
+* 統一新功能 SQL 入口與驗證失敗後的契約變更審查 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/18
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.69...v0.70
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.70)
+
 ## v0.69 - 2026-12-04
 
 ### 變更提交
