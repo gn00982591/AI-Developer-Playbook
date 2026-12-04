@@ -139,7 +139,8 @@ flowchart TD
     CHANGE --> CR{"本版方案審查結果？"}
     CR -->|待審或缺授權| N
     CR -->|需修訂| CHANGE
-    CR -->|通過且已授權| FIX{"修正影響已確認的畫面欄位或操作流程？"}
+    CR -->|通過且已授權| REBASE_TASKS["更新受影響 Tasks 的預期結果，舊契約證據改列待驗"]
+    REBASE_TASKS --> FIX{"修正影響已確認的畫面欄位或操作流程？"}
     FIX -->|是| REUI["調整核心畫面，由需求方重新確認變更處"]
     REUI -->|已確認| RETRY
     REUI -->|需調整| REUI
