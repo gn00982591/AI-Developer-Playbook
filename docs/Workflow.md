@@ -115,14 +115,14 @@ flowchart TD
     SR -->|已通過| NF{"本次有使用者畫面？"}
     NF -->|有| UI["UI First：產出核心畫面與操作流程"]
     UI --> CONF{"UI Confirm：需求方確認畫面與操作流程？"}
-    CONF -->|需調整| UICHANGE{"本次意見是否涉及資料契約？"}
-    UICHANGE -->|僅調整呈現| LAYOUT["調整版面，保留已核准的資料契約"]
-    UICHANGE -->|涉及契約| UIPROP["回原方案提出契約變更並送審"]
-    UIPROP --> UIVOTE{"契約變更審查結果？"}
+    CONF -->|需調整| UICHANGE{"是否改變已核准的操作行為、驗收條件或資料契約？"}
+    UICHANGE -->|否，僅改版面| LAYOUT["調整版面"]
+    UICHANGE -->|其餘調整| UIPROP["回原方案提出變更並送審"]
+    UIPROP --> UIVOTE{"方案變更審查結果？"}
     UIVOTE -->|待審或缺授權| N
     UIVOTE -->|需修訂| UIPROP
-    UIVOTE -->|已通過且已授權| UIEXPECT["更新受影響 Tasks 的預期結果與待驗項目，依新版契約調整展示"]
-    UIVOTE -->|不採用| UIKEEP["記錄決議，保留原契約與 Tasks 預期值"]
+    UIVOTE -->|已通過且已授權| UIEXPECT["更新受影響 Tasks 的預期結果與待驗項目，依新版方案調整展示"]
+    UIVOTE -->|不採用| UIKEEP["記錄決議，保留原方案與 Tasks 預期值"]
     UIKEEP -->|原方案可續行且已授權| UIBACK
     UIKEEP -->|無法續行或缺授權| N
     LAYOUT --> UIBACK{"依 Tasks 記錄回到本次確認入口"}
