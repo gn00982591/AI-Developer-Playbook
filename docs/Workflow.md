@@ -120,11 +120,10 @@ flowchart TD
     UICHANGE -->|否，畫面或實作偏離原方案| UIFIX["保留 Tasks 原預期值，依原驗收條件修正並重驗"]
     UIFIX -->|通過| UIBACK
     UIFIX -->|仍未符合且可修正| UIFIX
-    UIFIX -->|受阻| N
+    UIFIX -->|受阻| ITEMBLOCKUI
     UICHANGE -->|是，變更已核准要求| UIPROP["回原方案提出變更並送審"]
     UIPROP --> UIVOTE{"方案變更審查結果？"}
-    UIVOTE -->|待審| N
-    UIVOTE -->|缺授權| ITEMBLOCKUI{"本次確認入口？"}
+    UIVOTE -->|待審或缺授權| ITEMBLOCKUI{"本次確認入口？"}
     ITEMBLOCKUI -->|重新確認| ITEMBLOCK
     ITEMBLOCKUI -->|首次| N
     UIVOTE -->|需修訂| UIPROP
@@ -154,7 +153,7 @@ flowchart TD
     K -->|全部必要驗證通過| R
     K -->|未受阻項目失敗且已定位修正方向| CONTRACT{"修正仍符合已核准方案？"}
     CONTRACT -->|是且已授權| FIX
-    CONTRACT -->|是但缺修正授權| ITEMBLOCK["在 Tasks 標記該項受阻、原因與所需授權"]
+    CONTRACT -->|是但缺修正授權| ITEMBLOCK["在 Tasks 記錄該項受阻原因、負責人與恢復條件（含所需授權）"]
     ITEMBLOCK --> K
     CONTRACT -->|否| CHANGE["回原方案提出契約變更並送審"]
     CHANGE --> CR{"本版方案審查結果？"}
@@ -168,7 +167,7 @@ flowchart TD
     FIX -->|是| REUI["向需求方展示變更後的畫面或查詢結果，重新確認變更處"]
     REUI -->|已確認| RETRY
     REUI -->|需調整| UICHANGE
-    REUI -->|待回覆| N
+    REUI -->|待回覆| ITEMBLOCK
     FIX -->|否| RETRY["在原委託範圍修正受影響步驟，例如查詢結果綁定"]
     RETRY --> K
     K -->|須重新定位原因或分流，且在授權內| C
