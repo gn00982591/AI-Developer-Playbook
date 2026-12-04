@@ -15,6 +15,7 @@
 - `agents/apply.md` 核對步驟順序與完成條件。
 - `agents/frontend.md` 涉及畫面、元件或集中語系時讀。
 - `agents/data-access.md` 涉及 Table、SP、映射或資料寫回時讀。
+- `agents/sql.md` 新增或修改 Table／SP 時讀。
 
 **驗證與接續**
 - `agents/testing.md` 核對各項驗收證據。
@@ -27,7 +28,7 @@
 Route → 規格／方案審查 → UI First → UI Confirm → Apply → Verify → Review（依風險）→ Archive（需要時）
 ```
 
-有畫面先由需求方確認本版畫面與操作，需調整時修正再確認。純後端略過畫面步驟。Apply 依序處理適用的 Table → SP → 查詢呈現 → Entity Update；各步驗收依 [Apply](../agents/apply.md#新功能實作順序)。
+先核對本版規格或方案的審查結果。待審時記下負責人與下一步，需修正時回原方案，通過後才進入 UI 或後端實作。有畫面先由需求方確認本版畫面與操作，需調整時修正再確認。純後端略過畫面步驟。Apply 依序處理適用的 Table → SP → 查詢呈現 → Entity Update；各步驗收依 [Apply](../agents/apply.md#新功能實作順序)。
 
 ## 分流與完成條件
 
