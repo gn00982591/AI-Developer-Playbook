@@ -17,8 +17,12 @@
 ## 建議流程
 
 ```text
-Route → 所選路徑的規格／方案 → Apply → Verify → Review（依風險）→ Archive（需要時）
+Route → 規格／方案審查 → UI First → UI Confirm → Apply → Verify → Review（依風險）→ Archive（需要時）
 ```
+
+有使用者畫面的新功能，先提供核心畫面與操作流程給需求方確認。需求方提出調整時，修正後再確認；已有本版確認紀錄時可直接沿用。純後端功能略過畫面確認。
+
+Apply 依序完成適用項目：Table → SP → 查詢呈現（優先使用已完成的元件）→ Entity Update。沿用既有 Table 或 SP 時，核對其符合本次需求即可。
 
 ## 分流與完成條件
 
