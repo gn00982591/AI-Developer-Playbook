@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.66 - 2026-12-04
+
+### 變更提交
+
+- 精簡新功能指引並以 Tasks 接續未驗項目：docs/Workflow.md ([1763594](https://github.com/gn00982591/AI-Developer-Playbook/commit/1763594c096a11c60fcc12f210e0db155561a0e8))
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.65...v0.66
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.66)
+
 ## v0.65 - 2026-12-04
 
 ### 變更提交
