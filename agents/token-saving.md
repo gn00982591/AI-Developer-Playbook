@@ -1,30 +1,10 @@
 # Token Saving Rules
 
-## 核心原則
-
-```text
-Scan once.
-Document once.
-Reuse afterward.
-```
-
-## 規則
-
-- 不讓 Explore、Propose、Apply、Archive 每個階段重新理解整個專案。
-- 下一階段優先沿用上一階段成果。
-- 只有資訊明確不足時才補充必要搜尋。
-- Search first，Read only relevant files。
-- 全面審查按完整檔案樹各查一次並沿用結果。其他任務避免全 Repository 掃描、無關 Dependency 分析與重複解釋整個系統。
-- 採 Minimal Change 與 Minimal Test Scope。
-- Archive 不重新讀大量 Source Code。
+先搜尋，再讀當前步驟所需段落。沿用來源位置、決策與結果。全面審查按完整檔案樹各查一次；其餘任務限於受影響範圍，修改與測試同理。
 
 ## 階段接續
 
-```text
-Explore  → Findings
-Propose  → Findings
-Apply    → Engine Spec / Tasks 或 Lightweight 方案 / Affected Files
-Archive  → Diff / Test Result
-```
-
-正式規格與 Tasks 引用 Engine 既有產物，不複製到 requirements/ 或 .ai-output/；同一任務沿用路徑、產物位置與驗證結果，只核對來源異動部分。
+- Explore／Propose 沿用 Findings；Apply 使用 Engine Tasks 或 Lightweight 方案；Archive 查 Diff 與測試結果。
+- 開工先在同一份 Tasks／方案列齊受託步驟與必要驗收。每步完成、受阻或切換 Stage 時就地更新一行：步驟｜狀態｜版本與證據位置｜下一動作。待驗與已通過分列，不適用註明原因。
+- 壓縮或中斷後，先讀該紀錄，比對目前變更與證據版本。從第一個未完成且可執行的項目續作；紀錄缺漏時查實際產物，受影響的舊證據重新驗證。
+- 交付前逐項核對原委託與驗收。必要項目待做、待驗或失敗時繼續處理；確實受阻才回報部分結果、缺口與下一動作。長輸出留在原位置，紀錄只放結論與引用。
