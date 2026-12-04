@@ -115,7 +115,26 @@ flowchart TD
     SR -->|已通過| NF{"本次有使用者畫面？"}
     NF -->|有| UI["UI First：產出核心畫面與操作流程"]
     UI --> CONF{"UI Confirm：需求方確認畫面與操作流程？"}
-    CONF -->|需調整| UI
+    CONF -->|需調整| UICHANGE{"是否改變已核准的操作行為、驗收條件或資料契約？"}
+    UICHANGE -->|否，僅微調版面且符合原方案| LAYOUT["調整版面"]
+    UICHANGE -->|否，畫面或實作偏離原方案| UIFIX["保留 Tasks 原預期值，依原驗收條件修正並重驗"]
+    UIFIX -->|通過| UIBACK
+    UIFIX -->|仍未符合且可修正| UIFIX
+    UIFIX -->|受阻| ITEMBLOCKUI
+    UICHANGE -->|是，變更已核准要求| UIPROP["回原方案提出變更並送審"]
+    UIPROP --> UIVOTE{"方案變更審查結果？"}
+    UIVOTE -->|待審或缺授權| ITEMBLOCKUI{"本次確認入口？"}
+    ITEMBLOCKUI -->|重新確認| ITEMBLOCK
+    ITEMBLOCKUI -->|首次| N
+    UIVOTE -->|需修訂| UIPROP
+    UIVOTE -->|已通過且已授權| UIEXPECT["更新受影響 Tasks 的預期結果與待驗項目，依新版方案調整展示"]
+    UIVOTE -->|不採用| UIKEEP["記錄決議，保留原方案與 Tasks 預期值"]
+    UIKEEP -->|原方案可續行且已授權| UIBACK
+    UIKEEP -->|無法續行或缺授權| ITEMBLOCKUI
+    LAYOUT --> UIBACK{"依 Tasks 記錄回到本次確認入口"}
+    UIEXPECT --> UIBACK
+    UIBACK -->|首次| UI
+    UIBACK -->|重新確認| REUI
     CONF -->|待回覆| N
     CONF -->|已確認| BUILD
     NF -->|無| BUILD["Apply：依 Tasks 逐步執行並回寫證據"]
@@ -131,23 +150,29 @@ flowchart TD
     PREP --> AC
     AC -->|缺必要來源、決策或授權| N
     J --> K["Verify：逐項核對 Tasks 與有效證據，補驗缺項"]
-    K -->|必要驗證通過| R
-    K -->|失敗且已定位修正方向| CONTRACT{"修正仍符合已核准方案？"}
+    K -->|全部必要驗證通過| R
+    K -->|未受阻項目失敗且已定位修正方向| CONTRACT{"修正仍符合已核准方案？"}
     CONTRACT -->|是且已授權| FIX
-    CONTRACT -->|是但缺修正授權| N
+    CONTRACT -->|是但缺修正授權| ITEMBLOCK["在 Tasks 記錄該項受阻原因、負責人與恢復條件（含所需授權）"]
+    ITEMBLOCK --> K
     CONTRACT -->|否| CHANGE["回原方案提出契約變更並送審"]
     CHANGE --> CR{"本版方案審查結果？"}
-    CR -->|待審或缺授權| N
+    CR -->|待審或缺授權| ITEMBLOCK
     CR -->|需修訂| CHANGE
-    CR -->|通過且已授權| FIX{"修正影響已確認的畫面欄位或操作流程？"}
-    FIX -->|是| REUI["調整核心畫面，由需求方重新確認變更處"]
+    CR -->|不採用變更| KEEP["記錄否決，保留原契約與 Tasks 預期值"]
+    KEEP -->|原契約可完成且已授權| FIX
+    KEEP -->|無法完成或缺授權| ITEMBLOCK
+    CR -->|通過且已授權| REBASE_TASKS["更新受影響 Tasks 的預期結果，舊契約證據改列待驗"]
+    REBASE_TASKS --> FIX{"是否改變使用者看到的資料含義、欄位或操作流程？"}
+    FIX -->|是| REUI["向需求方展示變更後的畫面或查詢結果，重新確認變更處"]
     REUI -->|已確認| RETRY
-    REUI -->|需調整| REUI
-    REUI -->|待回覆| N
+    REUI -->|需調整| UICHANGE
+    REUI -->|待回覆| ITEMBLOCK
     FIX -->|否| RETRY["在原委託範圍修正受影響步驟，例如查詢結果綁定"]
     RETRY --> K
     K -->|須重新定位原因或分流，且在授權內| C
-    K -->|驗證受阻、必要項目未執行或缺修正授權| N
+    K -->|其餘必要項目可獨立執行且條件齊全| RUNPENDING["立即補驗並記錄實際結果"] --> K
+    K -->|仍有必要項目受阻且已無可執行項目| VERIFYBLOCK["保留已有證據，逐項彙整受阻原因、負責人與恢復後要驗的項目"] --> N
     S -->|apply 或 sql 已修改實作| K
     S -->|其他 Stage 或唯讀工作已完成| R{"本次任務或 Preset 還有要求的 Review 待執行？"}
     S -->|缺必要輸入或執行受阻| N
