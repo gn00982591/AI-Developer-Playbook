@@ -4,6 +4,36 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.65 - 2026-12-04
+
+### 變更提交
+
+- 精簡新功能指引並以 Tasks 接續未驗項目：presets/new-feature.md ([ee8c648](https://github.com/gn00982591/AI-Developer-Playbook/commit/ee8c648308dd10aa954d7a44332edc993332a959))
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.64...v0.65
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.65)
+
+## v0.64 - 2026-12-04
+
+### 變更提交
+
+- 精簡新功能指引並以 Tasks 接續未驗項目：agents/apply.md ([12af296](https://github.com/gn00982591/AI-Developer-Playbook/commit/12af29678bda3f2f77139d2b0cbdfef98122daf7))
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.63...v0.64
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.64)
+
+## v0.63 - 2026-12-04
+
+### 變更提交
+
+- 精簡新功能指引並以 Tasks 接續未驗項目：agents/token-saving.md ([c571f51](https://github.com/gn00982591/AI-Developer-Playbook/commit/c571f5146d2eee413243ec04e447538a858d96a4))
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.62...v0.63
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.63)
+
 ## v0.62 - 2026-12-04
 
 ### 變更提交
