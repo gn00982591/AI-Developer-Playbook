@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.68 - 2026-12-04
+
+### 變更提交
+
+- 補齊新功能 SQL 規則載入與本版規格審查分支 ([7a926c6](https://github.com/gn00982591/AI-Developer-Playbook/commit/7a926c6ddc034b256a4b00521fa015fe6531db9b))
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.67...v0.68
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.68)
+
 ## v0.67 - 2026-12-04
 
 ### 變更提交
