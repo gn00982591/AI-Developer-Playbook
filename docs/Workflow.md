@@ -116,8 +116,12 @@ flowchart TD
     NF -->|有| UI["UI First：產出核心畫面與操作流程"]
     UI --> CONF{"UI Confirm：需求方確認畫面與操作流程？"}
     CONF -->|需調整| UICHANGE{"是否改變已核准的操作行為、驗收條件或資料契約？"}
-    UICHANGE -->|否，僅改版面| LAYOUT["調整版面"]
-    UICHANGE -->|其餘調整| UIPROP["回原方案提出變更並送審"]
+    UICHANGE -->|否，僅微調版面且符合原方案| LAYOUT["調整版面"]
+    UICHANGE -->|否，畫面或實作偏離原方案| UIFIX["保留 Tasks 原預期值，依原驗收條件修正並重驗"]
+    UIFIX -->|通過| UIBACK
+    UIFIX -->|仍未符合且可修正| UIFIX
+    UIFIX -->|受阻| N
+    UICHANGE -->|是，變更已核准要求| UIPROP["回原方案提出變更並送審"]
     UIPROP --> UIVOTE{"方案變更審查結果？"}
     UIVOTE -->|待審或缺授權| N
     UIVOTE -->|需修訂| UIPROP
