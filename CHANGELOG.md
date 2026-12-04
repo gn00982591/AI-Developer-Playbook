@@ -4,6 +4,26 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.62 - 2026-12-04
+
+### 變更提交
+
+- 補齊新功能範圍與驗收流程：docs/Stage_Execution.md ([fd2db9b](https://github.com/gn00982591/AI-Developer-Playbook/commit/fd2db9b86cead7e718614973d3a6167c47dbb3b5))
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.61...v0.62
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.62)
+
+## v0.61 - 2026-12-04
+
+### 變更提交
+
+- 補齊新功能範圍與驗收流程：agents/apply.md ([1473e28](https://github.com/gn00982591/AI-Developer-Playbook/commit/1473e28eab165473efa2c080327eeca54254e124))
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.60...v0.61
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.61)
+
 ## v0.60 - 2026-12-04
 
 ### 變更提交
