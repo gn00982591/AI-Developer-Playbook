@@ -29,7 +29,8 @@ flowchart TD
     Y -->|缺必要資料來源| N
     C -->|直接指定 Stage| DS{"本次 Stage 會修改實作？"}
     DS -->|apply 或 sql 含實作| DG{"已確認實作依據、驗收條件及修改授權？"}
-    DG -->|已齊| S["核對輸入，執行指定 Stage 並檢查結果"]
+    DG -->|已齊且為新功能| NF
+    DG -->|已齊且為其他變更| S["核對輸入，執行指定 Stage 並檢查結果"]
     DG -->|本次可補齊依據與驗收條件| DP["依既有路徑補齊規格、Tasks 或方案與驗收條件"]
     DP --> DG
     DG -->|缺必要來源、決策或授權| N
@@ -109,7 +110,15 @@ flowchart TD
     F --> AC{"所選路徑的實作依據與驗收條件已齊備？"}
     G --> AC
     H --> AC
-    AC -->|已齊且本次含實作| J["apply / sql：實作，涉及資料存取時同步相關 MD"]
+    AC -->|已齊且本次實作新功能| NF{"規格已審查，本次有使用者畫面？"}
+    NF -->|有| UI["UI First：產出核心畫面與操作流程"]
+    UI --> CONF{"UI Confirm：需求方確認畫面與操作流程？"}
+    CONF -->|需調整| UI
+    CONF -->|待回覆| N
+    CONF -->|已確認| BUILD
+    NF -->|無| BUILD["Apply：依序完成適用步驟"]
+    BUILD --> DB["Table"] --> PROC["SP"] --> SHOW["查詢呈現：優先使用已完成的元件"] --> ENT["Entity Update"] --> K
+    AC -->|已齊且本次實作其他變更| J["apply / sql：實作，涉及資料存取時同步相關 MD"]
     AC -->|本次可補齊| PREP["依所選路徑補齊規格、Tasks 或方案與驗收條件"]
     PREP --> AC
     AC -->|缺必要來源、決策或授權| N
