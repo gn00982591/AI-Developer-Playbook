@@ -21,6 +21,8 @@
 
 ## 分流與完成條件
 
+若 SQL 變更屬於新功能，先依[新功能流程](new-feature.md#建議流程)核對本版方案已通過審查及適用的 UI 確認。待審時記下負責人與下一步，通過後只執行受託的 SQL 步驟。
+
 已選定路徑時沿用既有規格、Tasks 或方案，核對驗收條件後實作。尚未分流的小型明確 SQL 調整採 Lightweight，正式變更依 [Spec Engine Strategy](../docs/Spec_Strategy.md) 選擇 Engine。
 
 驗證受影響資料與行為，依 data-access 規則同步資料存取 MD；未執行項目與限制明列。
