@@ -115,7 +115,20 @@ flowchart TD
     SR -->|已通過| NF{"本次有使用者畫面？"}
     NF -->|有| UI["UI First：產出核心畫面與操作流程"]
     UI --> CONF{"UI Confirm：需求方確認畫面與操作流程？"}
-    CONF -->|需調整| UI
+    CONF -->|需調整| UICHANGE{"本次意見是否涉及資料契約？"}
+    UICHANGE -->|僅調整呈現| LAYOUT["調整版面，保留已核准的資料契約"]
+    UICHANGE -->|涉及契約| UIPROP["回原方案提出契約變更並送審"]
+    UIPROP --> UIVOTE{"契約變更審查結果？"}
+    UIVOTE -->|待審或缺授權| N
+    UIVOTE -->|需修訂| UIPROP
+    UIVOTE -->|已通過且已授權| UIEXPECT["更新受影響 Tasks 的預期結果與待驗項目，依新版契約調整展示"]
+    UIVOTE -->|不採用| UIKEEP["記錄決議，保留原契約與 Tasks 預期值"]
+    UIKEEP -->|原方案可續行且已授權| UIBACK
+    UIKEEP -->|無法續行或缺授權| N
+    LAYOUT --> UIBACK{"依 Tasks 記錄回到本次確認入口"}
+    UIEXPECT --> UIBACK
+    UIBACK -->|首次| UI
+    UIBACK -->|重新確認| REUI
     CONF -->|待回覆| N
     CONF -->|已確認| BUILD
     NF -->|無| BUILD["Apply：依 Tasks 逐步執行並回寫證據"]
@@ -146,7 +159,7 @@ flowchart TD
     REBASE_TASKS --> FIX{"是否改變使用者看到的資料含義、欄位或操作流程？"}
     FIX -->|是| REUI["向需求方展示變更後的畫面或查詢結果，重新確認變更處"]
     REUI -->|已確認| RETRY
-    REUI -->|需調整| REUI
+    REUI -->|需調整| UICHANGE
     REUI -->|待回覆| N
     FIX -->|否| RETRY["在原委託範圍修正受影響步驟，例如查詢結果綁定"]
     RETRY --> K
