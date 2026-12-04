@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.72 - 2026-12-04
+
+## What's Changed
+* 統一單獨 Stage: verify 與完整流程的受阻處理 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/20
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.71...v0.72
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.72)
+
 ## v0.71 - 2026-12-04
 
 ## What's Changed
