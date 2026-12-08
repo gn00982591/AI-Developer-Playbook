@@ -3,6 +3,16 @@ name: Verify Playbook workflows
 on:
   pull_request:
     branches: [main]
+  push:
+    branches: ['docs/**']
+    paths:
+      - '.github/workflows/verify-playbook.yml'
+      - '.github/tests/**'
+      - 'agents/**'
+      - 'docs/**'
+      - 'presets/**'
+      - 'templates/**'
+      - 'tools/**'
 
 permissions:
   contents: read
@@ -18,7 +28,7 @@ jobs:
       - name: Exercise skipped pushes, retries, offline packages and direct stages
         run: python3 -m unittest discover -s .github/tests -p 'test_*.py' -v
       - name: Check push boundaries against GitHub branch activity
-        if: github.event.pull_request.head.repo.full_name == github.repository
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           GH_TOKEN: ${{ github.token }}
           PR_BRANCH: ${{ github.head_ref }}
