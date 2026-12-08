@@ -79,11 +79,14 @@ try {
         }) | Sort-Object -Unique
         $Actual = @(Get-ChildItem -LiteralPath $Target -File | ForEach-Object Name)
         Check (@(Compare-Object $Expected $Actual).Count -eq 0) "Rules differ for $($Item.BaseName)"
+        if ($Item.BaseName -in @('new-feature', 'bug-fix', 'sql-change')) {
+            Check ($Actual -contains 'dotnet.md') "Missing .NET rules in $($Item.BaseName) Snapshot"
+        }
         Check (@(Compare-Object @(Files-In (Join-Path $Book 'docs/security')) @(Files-In (Join-Path $Target 'security'))).Count -eq 0) 'Security topics differ'
     }
     & $Sync -Preset 'review-lite' -ProjectPath $Project
     $Before = @(Files-In $Target)
-    foreach ($Module in @('apply.md', 'testing.md')) {
+    foreach ($Module in @('apply.md', 'testing.md', 'dotnet.md')) {
         Check (-not (Test-Path -LiteralPath (Join-Path $Target $Module))) 'Unexpected review-lite module'
         Check (Test-Path -LiteralPath (Join-Path $Book "agents/$Module") -PathType Leaf) 'Missing fallback module'
     }
