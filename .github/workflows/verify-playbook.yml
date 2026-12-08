@@ -34,9 +34,9 @@ jobs:
           for sha in commits.splitlines():
               print(f"{sha} is recorded as a push endpoint: {sha in heads}")
           PY
-      - name: Render the workflow and main specification diagrams
+      - name: Render the workflow, main specification and code change diagrams
         run: |
-          for document in Workflow Main_Spec_Workflow; do
+          for document in Workflow Main_Spec_Workflow Code_Change_Workflow; do
             sed -n '/^```mermaid$/,/^```$/{ /^```/d; p; }' "docs/$document.md" > "$RUNNER_TEMP/$document.mmd"
             # Mermaid CLI 11.12.0
             docker run --rm -i ghcr.io/mermaid-js/mermaid-cli/mermaid-cli@sha256:bad64c9d9ad917c8dfbe9d9e9c162b96f6615ff019b37058638d16eb27ce7783 -q -i - -o - -e svg \
