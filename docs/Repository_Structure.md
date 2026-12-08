@@ -24,6 +24,7 @@
         - [explore.md](../agents/explore.md)
         - [propose.md](../agents/propose.md)
         - [apply.md](../agents/apply.md)
+        - [dotnet.md](../agents/dotnet.md)
         - [frontend.md](../agents/frontend.md)
         - [archive.md](../agents/archive.md)
         - [sql.md](../agents/sql.md)

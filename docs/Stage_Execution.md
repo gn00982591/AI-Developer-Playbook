@@ -152,7 +152,7 @@ Stage: review
 | `explore` | `agents/explore.md` |
 | `propose` | `agents/propose.md` |
 | `apply` | `agents/apply.md` |
-| `verify` | `agents/testing.md` |
+| `verify` | `agents/testing.md`（涉及 .NET 變更時另讀 `agents/dotnet.md`） |
 | `review` | `agents/code-review.md` |
 | `diagram` | `agents/diagramming.md` |
 | `archive` | `agents/archive.md` |

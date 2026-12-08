@@ -13,6 +13,7 @@
 
 **實作與功能資料**
 - `agents/apply.md` 核對步驟順序與完成條件。
+- `agents/dotnet.md` 涉及 .NET 變更時讀；Snapshot 一併複製。
 - `agents/frontend.md` 涉及畫面、元件或集中語系時讀。
 - `agents/data-access.md` 涉及 Table、SP、映射或資料寫回時讀。
 - `agents/sql.md` 新增或修改 Table／SP 時讀。

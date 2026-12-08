@@ -16,6 +16,8 @@
 
 涉及資料存取時，另套用 [Data Access Rules](data-access.md)，沿用同版本已核對的索引與來源，只補讀本次直接相依內容。
 
+驗證 .NET 程式、專案設定或套件變更時，依 [.NET 開發規則](dotnet.md)選擇專案驗證入口。單獨執行 `Stage: verify` 時也適用。Snapshot 優先讀同名規則，缺少時從已安裝的 Playbook 補讀。
+
 涉及前端或集中語系資料來源驗證時，依 [前端共用元件與語系](frontend.md) 核對適用案例。 Snapshot 優先載入同名規則，缺少時從已安裝的 Playbook 補讀。
 
 ## 驗收證據

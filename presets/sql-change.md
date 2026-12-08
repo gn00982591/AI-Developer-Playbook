@@ -8,6 +8,7 @@
 - `agents/data-access.md`（涉及資料存取時套用；Snapshot 一併複製）
 - `agents/sql.md`
 - `agents/apply.md`
+- `agents/dotnet.md`（涉及 .NET 變更時套用；Snapshot 一併複製）
 - `agents/testing.md`
 - `agents/token-saving.md`
 
