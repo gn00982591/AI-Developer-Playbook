@@ -178,7 +178,7 @@ flowchart TD
     K -->|仍有必要項目受阻且已無可執行項目| VERIFYBLOCK["交付部分結果，記錄受阻原因、負責人與恢復後要驗的項目"]
     VERIFYBLOCK -->|條件恢復且原驗收依據仍有效| K
     VERIFYBLOCK -->|目標、範圍或契約需重新確認| C
-    S -->|apply 或 sql 已修改實作| K
+    S -->|apply 或 sql 已修改實作，或現況已符合待核對驗收| K
     S -->|其他 Stage 或唯讀工作已完成| R{"本次任務或 Preset 還有要求的 Review 待執行？"}
     S -->|缺必要輸入或執行受阻| N
     S -->|有可修正的缺失且已授權| C
