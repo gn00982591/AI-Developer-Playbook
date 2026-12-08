@@ -28,4 +28,6 @@
 
 涉及資料存取時，另套用 [Data Access Rules](data-access.md)，沿用同版本已核對的索引與來源，只補讀本次直接相依內容。
 
+涉及 .NET 程式、專案設定或套件變更時，讀取 [.NET 開發規則](dotnet.md)。使用 Snapshot 時優先讀同名規則，缺少時從已安裝的 Playbook 補讀。
+
 涉及前端實作或集中語系資料來源切換時，載入 [前端共用元件與語系](frontend.md)。 Snapshot 優先載入同名規則，缺少時從已安裝的 Playbook 補讀。
