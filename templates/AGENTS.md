@@ -84,6 +84,10 @@
 需求討論、設計、實作或審查時，先讀本專案指定的主規格索引，預設查 `main-specs/README.md`。沿索引讀完受影響的條文、必讀相依與驗收。索引缺項時回查既有權威來源，記錄仍缺的來源或決策。詳細流程見 `.agents/AI-Developer-Playbook/docs/Main_Spec_Workflow.md`。
 <!-- /ai-developer-playbook:main-specs -->
 
+## 暫存清理與工具保護
+
+Agent 執行暫存、下載、轉檔、測試產物、快取或空資料夾清理前，先讀取已安裝 Playbook 的 `.agents/AI-Developer-Playbook/docs/Temporary_Cleanup.md`，依該流程確認授權範圍、保護工具與來源，並驗證清理結果。使用 Snapshot 的專案也從已安裝 Playbook 讀取本流程。
+
 ## 專案指定來源（有指定時填寫）
 
 - 正式範本（含用途與可開啟路徑）：
