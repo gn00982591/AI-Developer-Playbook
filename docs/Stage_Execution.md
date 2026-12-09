@@ -57,7 +57,7 @@ Profile: call-chain
 
 若平台支援 Agent / Skill / Command，可由平台 Adapter 將相同名稱映射成原生呼叫方式；Playbook 本身不綁死特定平台語法。
 
-直接指定 Stage 時，先核對該階段的輸入，按委託的完成條件交付。例如單獨 `explore` 可交付 Findings，單獨 `verify` 回報通過、失敗與未執行項目，單獨 `review` 交付審查結論。直接指定 `apply` 或 `sql` 時，只完成受託步驟。新功能只委託 SP 時，先核對本版規格或方案的審查結果，純後端也適用。待審時記下審查負責人與下一步，需修正時回原方案重審。通過後核對 Table 定義及適用的 UI 確認紀錄，再實作、驗證並交付 SP。缺少必要前置條件時，指出缺少的項目。直接指定的 Stage 有實際修改後，接續 `verify`。沿用涵蓋目前 Diff 與環境的有效證據，補做其餘必要驗證。通過後才接續尚待執行的 Review 或交付。
+直接指定 Stage 時，先核對該階段的輸入，按委託的完成條件交付。例如單獨 `explore` 可交付 Findings，單獨 `verify` 回報通過、失敗與未執行項目，單獨 `review` 交付審查結論。直接指定 `apply` 或 `sql` 時，只完成受託步驟。新功能只委託 SP 時，先核對本版規格或方案的審查結果，純後端也適用。待審時記下審查負責人與下一步，需修正時回原方案重審。通過後核對 Table 定義及適用的 UI 確認紀錄，再實作、驗證並交付 SP。缺少必要前置條件時，指出缺少的項目。直接指定的 Stage 有實際修改後，接續 `verify`。若核對後確認現況已符合而無需修改，記下符合的條件及證據位置，仍核對必要驗收是否齊備。沿用涵蓋目前 Diff 與環境的有效證據，補做其餘必要驗證。通過後才接續尚待執行的 Review 或交付。
 
 ## 同一任務串接多個 Stage
 
@@ -82,7 +82,7 @@ Stage: review
 
 Stage 切換時沿用同一任務 Context，不重新讀取整個 Repository，也不重新 materialize `.ai-rules/`。
 
-實作驗證失敗時，沿用失敗的情境，在已授權範圍修正後重驗。缺必要來源、決策、環境或修改授權時，記錄已完成項目、阻礙及接手者的下一步。條件具備後，從受影響的 Stage 續作。判定交付時分別說明本次委託的完成情形與變更的驗收結果。
+實作驗證失敗時，沿用失敗的情境，在已授權範圍修正後重驗。缺必要來源、決策、環境或修改授權時，記錄已完成項目、阻礙及接手者的下一步。條件具備後，從受影響的 Stage 續作。Verify 受阻且原驗收依據仍有效時，回同一份 Tasks 或驗證紀錄，沿用仍適用的證據，補驗待辦及受影響項目；目標、範圍或契約需重新確認時，回原方案或任務分流。判定交付時分別說明本次委託的完成情形與變更的驗收結果。
 
 ## Preset 與 Stage 的關係
 
@@ -152,7 +152,7 @@ Stage: review
 | `explore` | `agents/explore.md` |
 | `propose` | `agents/propose.md` |
 | `apply` | `agents/apply.md` |
-| `verify` | `agents/testing.md` |
+| `verify` | `agents/testing.md`（涉及 .NET 變更時另讀 `agents/dotnet.md`） |
 | `review` | `agents/code-review.md` |
 | `diagram` | `agents/diagramming.md` |
 | `archive` | `agents/archive.md` |
