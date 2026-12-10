@@ -174,12 +174,15 @@ class DirectStage(unittest.TestCase):
         stage = [(label, target) for source, label, target in edges if source == "S"]
         self.assertEqual({source for source, _, target in edges if target == "S"}, {"DS", "DG"})
         self.assertIn(("DS", "apply 或 sql 含實作", "DG"), edges)
-        self.assertIn(("DG", "已齊", "S"), edges)
+        self.assertTrue(any(source == "DG" and label.startswith("已齊") and target == "S" for source, label, target in edges))
         self.assertIn(("DG", "缺必要來源、決策或授權", "N"), edges)
         self.assertTrue(any("apply" in label and "sql" in label and target == "K" for label, target in stage))
         self.assertEqual([target for label, target in stage if "唯讀" in label], ["R"])
         self.assertFalse(any(target in {"M", "O"} for _, target in stage))
-        self.assertEqual({target for source, _, target in edges if source == "K"}, {"R", "J", "C", "N"})
+        verify_targets = {target for source, _, target in edges if source == "K"}
+        self.assertEqual(verify_targets, {"R", "CONTRACT", "C", "RUNPENDING", "VERIFYBLOCK"})
+        self.assertIn(("VERIFYBLOCK", "條件恢復且原驗收依據仍有效", "K"), edges)
+        self.assertIn(("VERIFYBLOCK", "目標、範圍或契約需重新確認", "C"), edges)
         self.assertIn(("V", "交付複查結果", "M"), edges)
 
 
