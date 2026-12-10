@@ -36,12 +36,21 @@ jobs:
           PY
       - name: Render the workflow, main specification and code change diagrams
         run: |
+          mkdir -p "$RUNNER_TEMP/mermaid"
           for document in Workflow Main_Spec_Workflow Code_Change_Workflow; do
-            sed -n '/^```mermaid$/,/^```$/{ /^```/d; p; }' "docs/$document.md" > "$RUNNER_TEMP/$document.mmd"
+            awk -v stem="$RUNNER_TEMP/mermaid/$document" '
+              /^```mermaid$/ { count++; file = stem "-" count ".mmd"; next }
+              /^```$/ && file != "" { close(file); file = ""; next }
+              file != "" { print > file }
+              END { if (!count || file != "") exit 1 }
+            ' "docs/$document.md"
+          done
+          for diagram in "$RUNNER_TEMP"/mermaid/*.mmd; do
             # Mermaid CLI 11.12.0
+            svg="${diagram%.mmd}.svg"
             docker run --rm -i ghcr.io/mermaid-js/mermaid-cli/mermaid-cli@sha256:bad64c9d9ad917c8dfbe9d9e9c162b96f6615ff019b37058638d16eb27ce7783 -q -i - -o - -e svg \
-              < "$RUNNER_TEMP/$document.mmd" > "$RUNNER_TEMP/$document.svg"
-            python3 -c 'import sys, xml.etree.ElementTree as ET; assert ET.parse(sys.argv[1]).getroot().tag == "{http://www.w3.org/2000/svg}svg"' "$RUNNER_TEMP/$document.svg"
+              < "$diagram" > "$svg"
+            python3 -c 'import sys, xml.etree.ElementTree as ET; assert ET.parse(sys.argv[1]).getroot().tag == "{http://www.w3.org/2000/svg}svg"' "$svg"
           done
 
   snapshot:
