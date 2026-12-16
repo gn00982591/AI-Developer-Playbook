@@ -52,6 +52,8 @@
         - [Installation.md](../docs/Installation.md)
         - [Usage.md](../docs/Usage.md)
         - [Workflow.md](../docs/Workflow.md)
+        - [Code_Change_Workflow.md](../docs/Code_Change_Workflow.md)
+        - [Temporary_Cleanup.md](../docs/Temporary_Cleanup.md)
         - [Repository_Structure.md](../docs/Repository_Structure.md)
         - [Data_Access.md](../docs/Data_Access.md)
         - [Architecture_Definitions.md](../docs/Architecture_Definitions.md)
