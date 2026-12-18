@@ -350,3 +350,38 @@ CMD 範例在 Git 成功後呼叫 PowerShell 登記資安入口。Snapshot 腳�
 - 多個 Stage 怎麼串接。
 - System Design 與 Diagram Profile 怎麼使用。
 - Bug Fix / New Feature / SQL / Review 的實際範例。
+
+## 進度表唯讀檢查
+
+Windows PowerShell 5.1 或 PowerShell 7 在共用安裝根目錄執行。以實際檔案路徑取代下例。
+
+```powershell
+& ./tools/check-progress.ps1 -Path 'C:\Projects\Example\tracker.xlsx' | ConvertTo-Json -Depth 8
+```
+
+在專案 AGENTS.md 的自訂區每行登記一個專案相對路徑，例如 `<!-- playbook-progress: tracking/team.xlsx -->`。亦辨識連結文字含「主管進度表」、「專案進度」、「進度追蹤表」或「Project Tracker」的 Markdown xlsx 連結。僅登記專案內檔案。外部參考檔改用單獨明確指定的檢查，避免自動跨專案存取。
+
+- 更新、預演、-Check 的掃描摘要提供 ProgressTemplate（本次工具版本的內建範本）、ProgressDifferences、ProgressUnverified。專案報告 ProgressWorkbooks 保留逐檔逐表結果，NotDeclared 不代表驗證合格。未登記檔案不做全面搜尋。
+- Match 表示可辨識的追蹤表符合內建狀態標準。Different 表示範圍、驗證選項、條件公式、字色或儲存格有差異。Review 表示需人工核對，含無法開啟、結構異常、超出限制或同步目錄只查入口。同步主檔先確認已釘選且本機可讀，再以明確檔案路徑單獨檢查。舊範本可繼續保留，核准後才修復副本。
+- 只讀 xlsx，不執行公式、巨集或外部連結。每張表列出 ExpectedRange、ValidationRanges、ColorRanges。ColorDifferences 提供預期 RGB 與讀到的 ARGB。InvalidStatusCount 統計不合規及需核實的公式儲存格，Issues 最多列出前十個狀態座標。
+
+### 逐表判定及自訂範本
+
+預設在第 1～20 列尋找唯一的 Status 或「狀態」，從下一列起核對至第 1048576 列。檢查包含隱藏工作表。只有圖表頁及符合內建標題與欄位特徵的「填寫規範」可直接列入 SkippedSheets。其他表即使已有一張符合，仍須逐一辨識。找不到或有多個候選、登記的工作表缺漏或內容無法確認時列 Review，保留其他表的檢查結果。
+
+已獲核准的自訂範本可在專案 AGENTS.md 每表寫一行。以下僅為格式示例，Approval 填寫實際核准紀錄識別，不要填入機密。工具只核對宣告與實際格式，核准依據由專案維護者確認。沒有核准的差異不得自動轉為例外。
+
+```text
+<!-- playbook-sheet: {"File":"tracking/team.xlsx","Sheet":"Plan","Cell":"K5","Header":"Phase","Approval":"Decision-12","Colors":{"Open":"BF8F00","Done":"548235"}} -->
+```
+
+- File 亦登記工作簿，限專案內相對路徑。Sheet、Cell、Header 對應表名、表頭位置和表頭原文。Colors 可省略並沿用預設標準，指定時按下拉順序提供完整選項與六位 RGB 色碼。不得使用空白核准識別。同表重複宣告或欄位錯誤要先修正。直接執行 check-progress.ps1 時可將同一 JSON 經 ConvertFrom-Json 後作為 -SheetProfile 傳入，限一次一檔。
+- 只有符合登記規則的工作表才標 ApprovedCustom。即使是核准範本，資料、範圍或字色偏離仍會列出差異。支援直接字串比較、反向比較、欄絕對列相對、cellIs 等於，以及可直接解析的 RGB 與未調色主題色。不能可靠判定的主題色、非零 tint 或特殊範圍保留待確認。工具不求值，不改寫自訂公式。
+- ExpectedSheets 含待確認及缺少的登記表，CheckedSheets 為已檢查表，SkippedCount 為已辨識的非追蹤頁，PendingSheets 為待確認表。總表 ProgressSheets 分列 Expected、Checked、Skipped、Pending。整檔無法開啟時不推算工作表數，改計入 ProgressUnverified。混合差異與未驗證頁的工作簿可同時計入 ProgressDifferences 和 ProgressUnverified。
+- 同步專案自動掃描僅查入口。本機專案內的同步檔也不自動讀取。明確指定單一檔案時需確認本機已釘選、無離線或召回標記，重新解析點需通過雲端標記查驗。無法辨認時停止讀取，不自動下載。不要為了檢查而變更同步設定。
+
+### 容量與錯誤判讀
+
+封裝與展開總量分別限 64 MiB，單一 XML 或關聯檔限 32 MiB，最多 1024 個封裝項目。對應 PackageLimit、ExpandedLimit、XmlLimit、EntryLimit。資料列及共用字串採串流讀取。單表最多 150 萬個儲存格、4096 組驗證及條件格式，工作簿最多 50 萬筆共用字串。逐列及工作表之間檢查 120 秒軟性時間預算，不保證中斷已阻塞的檔案 I/O。
+
+Missing、Locked、AccessDenied 分別代表找不到、鎖定及權限不足。InvalidPackage、InvalidXml、InvalidCell 需先核對備份和結構。個別檔案或工作表失敗時繼續檢查其餘項目。禁止直接用復原結果覆蓋原始檔。檢查不能取代桌面 Excel 開啟或業務驗收。

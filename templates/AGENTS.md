@@ -61,6 +61,8 @@
 <!-- /ai-developer-playbook:project-progress -->
 
 <!-- ai-developer-playbook:weekly-report -->
+進度更新及新增列依共用 `agents/project-progress.md` 的「進度表狀態與驗收」逐表檢查。專案可用獨立一行的 `<!-- playbook-progress: 相對路徑.xlsx -->` 登記每個主管進度表，供「更新 Playbook」唯讀比對。保留指定範本與例外。
+
 ## 週報
 
 產出、整理或更新週報時，載入 `.agents/AI-Developer-Playbook/agents/weekly-report.md`。若也更新進度，同時載入專案進度規則，依兩份規則處理三份文件的核對、交付及補件續作。使用 Snapshot 時優先讀所需的同名規則，缺少時從已安裝的 Playbook 補讀。

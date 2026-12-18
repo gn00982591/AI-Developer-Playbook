@@ -2,6 +2,7 @@
 param([string[]]$ProjectRoot,[string[]]$ScopeConflict,[switch]$Summary,[switch]$SharedActive,[string]$Preset,[string[]]$AllowedModule,[ValidateSet('Unknown','Current','Outdated','Candidate')][string]$VersionStatus='Unknown')
 . "$PSScriptRoot/playbook-io.ps1"
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/progress-audit.ps1"
 $repo = Split-Path $PSScriptRoot -Parent
 $config = Join-Path (Split-Path $repo -Parent) 'project-roots.json'
 if (!$ProjectRoot -and (Test-Path -LiteralPath $config)) {
@@ -146,8 +147,12 @@ function Get-Report($path,[bool]$EntryOnly) {
     $general = $state
     $generalSource = $source
     if ($customWeekly -and !$pin) { $state = 'CustomRetained'; $source = 'ProjectOverride' }
-    $review = $VersionStatus -ne 'Current' -or $dependencyReview -or $general -in @('Uninspected','Review','Missing','Custom') -or $state -in @('Review','Missing','Custom') -or ($bridge.Success -and !$SharedActive)
+    $trackers = @(Get-DeclaredTrackers $path $body $EntryOnly)
+    $trackerReview = @($trackers | Where-Object { $_.Status -notin 'Match','ApprovedCustom' }).Count
+    $review = $trackerReview -or $VersionStatus -ne 'Current' -or $dependencyReview -or $general -in @('Uninspected','Review','Missing','Custom') -or $state -in @('Review','Missing','Custom') -or ($bridge.Success -and !$SharedActive)
     [pscustomobject]@{
+        ProgressWorkbooks=$trackers
+        ProgressStatus=if (!$trackers.Count) { 'NotDeclared' } elseif ($trackerReview) { 'Review' } elseif ('ApprovedCustom' -in $trackers.Status) { 'ApprovedCustom' } else { 'Match' }
         ScanMode=if ($EntryOnly) { 'SyncedEntryOnly' } else { 'LocalProject' }
         VersionStatus=$VersionStatus; GeneralSource=$generalSource; FileComparison=$general
         EffectiveStatus=if ($review) { 'Review' } elseif ($general -eq 'Different') { 'Different' } else { 'Expected' }
@@ -215,17 +220,29 @@ if ($Summary) {
     $expected = @($reports | Where-Object { $_.EffectiveStatus -eq 'Expected' }).Count
     $different = @($reports | Where-Object { $_.EffectiveStatus -eq 'Different' }).Count
     $differences = @($reports | Where-Object { $_.SnapshotDifferences -or $_.FileComparison -eq 'Different' -or $_.ProjectWeekly -eq 'Different' }).Count
+    $baseline = Get-TrackerAudit $repo 'templates/project-progress.xlsx'
+    $progress = @($reports | ForEach-Object { $_.ProgressWorkbooks } | Where-Object { $_ })
     $incomplete = $ScopeConflict.Count -or $limited -or $issues.Count -or !$reports.Count
     [pscustomobject]@{
         VersionStatus=$VersionStatus
         ScanCoverage=if ($incomplete) { 'Partial' } else { 'Complete' }
-        DeploymentStatus=if ($incomplete -or $review -or $VersionStatus -ne 'Current') { 'Review' } elseif ($differences) { 'Different' } else { 'Expected' }
+        DeploymentStatus=if ($baseline.Status -ne 'Match' -or $incomplete -or $review -or $VersionStatus -ne 'Current') { 'Review' } elseif ($differences) { 'Different' } else { 'Expected' }
+        ProgressTemplate=$baseline
+        ProgressApproved=@($progress | Where-Object { $_.Status -eq 'ApprovedCustom' }).Count
+        ProgressDifferences=@($progress | Where-Object { $_.DifferentSheets -gt 0 }).Count
+        ProgressSheets=[pscustomobject]@{
+            Expected=($progress | ForEach-Object { [int]$_.ExpectedSheets } | Measure-Object -Sum).Sum
+            Checked=($progress | ForEach-Object { [int]$_.CheckedSheets } | Measure-Object -Sum).Sum
+            Skipped=($progress | ForEach-Object { [int]$_.SkippedCount } | Measure-Object -Sum).Sum
+            Pending=($progress | ForEach-Object { [int]$_.PendingSheets } | Measure-Object -Sum).Sum
+        }
+        ProgressUnverified=@($progress | Where-Object { $_.Status -eq 'Review' }).Count
         Expected=$expected; Different=$different; Confirmed=0
         CustomRetained=@($reports | Where-Object { $_.CustomReport -eq 'CustomRetained' }).Count
         Ignored=$omitted.Count; IgnoredItems=$omitted.ToArray()
         Scope=$ProjectRoot; ScopeConflict=$ScopeConflict; Projects=$reports.Count; Errors=$issues.ToArray(); Skipped=$issues.Count
         Reviewed=$reports.Count-$review; Pending=$review
         Differences=$differences
-        Coverage=if ($incomplete -or $review) { 'Partial' } else { 'Scanned' }
+        Coverage=if ($baseline.Status -ne 'Match' -or $incomplete -or $review) { 'Partial' } else { 'Scanned' }
     }
 }

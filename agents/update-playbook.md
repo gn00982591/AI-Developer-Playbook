@@ -39,3 +39,11 @@
 - ScopeConflict 非空時保留 AGENTS.md 與 JSON。列出只在舊設定出現的路徑，確認應保留的目錄後依 docs/Installation.md 增補，再驗證及更新。不得擅自刪除或擴大掃描範圍。
 - 復原後分別說明 RecoveryStatus、TargetVersion、LatestRelease、VersionStatus。FollowUp 表示會繼續一輪更新，採最後一輪的結果。若查不到最新版本，回報 Unknown。
 - 分開回報 UpdateStatus、ScanCoverage、DeploymentStatus 及實際交付驗收。Pending、Different、Expected 合計應等於 Projects。不要把預期生效或已讀完範圍寫成已驗證生效。
+
+### 進度表差異
+
+每次更新、已是最新版或只檢查時，列出 ProgressTemplate 與各專案 ProgressStatus、ProgressWorkbooks。以共用「進度表狀態與驗收」為基準，列明檔案、受影響工作表、實際及預期範圍、Issues 和處置建議。ProgressDifferences 與 ProgressUnverified 分別統計差異及未核實的工作簿，不併入週報差異。NotDeclared 表示未辨識登記。更新版本成功不等於所有進度表符合規則。
+
+對照專案明定的格式與例外。缺少、外部或無法安全讀取者標待確認，提供明確主檔路徑後依[唯讀檢查說明](../docs/Installation.md#進度表唯讀檢查)處理。不得在更新時建立、覆寫、修復或另存使用者的 Excel。
+
+先看各工作簿的 Sheets、SkippedSheets 和 ProgressSheets 統計。核對 ApprovedCustom 的專案核准來源，不用共用預設值覆蓋已核准的例外。部分工作表未辨識、超限、鎖定或無權限時，保留其他表的差異，逐檔列原因與下一步。同步目錄自動掃描維持入口限定，單檔明確指定也須確認已釘選、無召回風險，無法核實則不讀取。
