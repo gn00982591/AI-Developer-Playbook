@@ -93,8 +93,15 @@ $version = 'v1.1'
 $state = [IO.File]::ReadAllText($stateFile) | ConvertFrom-Json
 if ($state.Stage -ne 'Complete' -or $state.Before -ne (git -C $fixture rev-parse v1.0)) { throw 'Resume did not retain original version' }
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.1)) { throw 'Upgrade' }
+$tracker = "$project/tracker.xlsx"
+[IO.File]::Copy("$checkout/templates/project-progress.xlsx",$tracker)
+[IO.File]::AppendAllText($file,"`n<!-- playbook-progress: tracker.xlsx -->")
+$trackerHash = (Get-FileHash $tracker).Hash
 $again = @(& "$checkout/tools/update-playbook.ps1" | Where-Object { $_.Project })
 if ($again.Count -ne 2 -or 'Different' -notin $again.ProjectWeekly) { throw 'Already current scan' }
+$projectScan = @($again | Where-Object { $_.Project -eq $project })
+if ($projectScan[0].ProgressStatus -ne 'Match' -or (Get-FileHash $tracker).Hash -ne $trackerHash) { throw 'Progress scan on daily update' }
+[IO.File]::WriteAllText($file,$first)
 $after = [IO.File]::ReadAllText($entry)
 if (!$after.Contains('# Personal') -or !$after.Contains('# Retain this') -or $after.Contains('### 更新共用') -or !(Get-ChildItem $env:CODEX_HOME -Filter '*.bak')) { throw 'Legacy migration' }
 $tool = "$checkout/tools/update-playbook.ps1"
