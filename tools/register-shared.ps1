@@ -50,11 +50,25 @@ if ($s.Contains($start) -or $s.Contains($end)) {
     $new = $s + "`r`n`r`n$block`r`n"
 }
 if ($outside -match '更新 Playbook|更新共用 Playbook|本機專案預設使用共用 Playbook') { throw "Conflicting global Playbook instructions in $file. Review before registration." }
-if (Test-Path -LiteralPath (Join-Path (Split-Path $repo -Parent) 'project-roots.json')) {
+$scopeFile = Join-Path (Split-Path $repo -Parent) 'project-roots.json'
+$scopeConflict = @()
+if (Test-Path -LiteralPath $scopeFile) {
+    $configured = @(foreach ($root in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($scopeFile)))) {
+        if (![IO.Path]::IsPathRooted($root)) { throw 'Invalid project-roots.json' }
+        [IO.Path]::GetFullPath($root).TrimEnd('\')
+    })
+    $scopeConflict = @(foreach ($line in [regex]::Matches($new,'(?m)^本機指定的專案根目錄為[ \t]+([A-Za-z]:[\\/][^\r\n]+?)。[ \t]*\r?$')) {
+        $path = [IO.Path]::GetFullPath($line.Groups[1].Value).TrimEnd('\')
+        if ($path -notin $configured) { $path }
+    })
+    if ($scopeConflict.Count) {
+        if ($Inspect) { return [pscustomobject]@{ Current=$false; Migrating=$match.Success; File=$file; ScopeConflict=$scopeConflict } }
+        throw "Scope conflict. Preserve both files and reconcile: $($scopeConflict -join ', ')"
+    }
     $new = [regex]::Replace($new,'(?m)^本機指定的專案根目錄為[ \t]+[A-Za-z]:[\\/][^\r\n]+?。[ \t]*\r?$','專案掃描範圍以共用安裝的 project-roots.json 為準。')
 }
 if ($Inspect) {
-    return [pscustomobject]@{ Current=($new -ceq $original); Migrating=$match.Success; File=$file }
+    return [pscustomobject]@{ Current=($new -ceq $original); Migrating=$match.Success; File=$file; ScopeConflict=$scopeConflict }
 }
 [void][IO.Directory]::CreateDirectory($CodexHome)
 if ($new -cne $original) {

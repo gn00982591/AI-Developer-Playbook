@@ -146,11 +146,11 @@ function Get-Report($path,[bool]$EntryOnly) {
     $general = $state
     $generalSource = $source
     if ($customWeekly -and !$pin) { $state = 'CustomRetained'; $source = 'ProjectOverride' }
-    $review = $dependencyReview -or $general -in @('Uninspected','Review','Missing','Custom') -or $state -in @('Review','Missing','Custom') -or ($bridge.Success -and !$SharedActive)
+    $review = $VersionStatus -ne 'Current' -or $dependencyReview -or $general -in @('Uninspected','Review','Missing','Custom') -or $state -in @('Review','Missing','Custom') -or ($bridge.Success -and !$SharedActive)
     [pscustomobject]@{
         ScanMode=if ($EntryOnly) { 'SyncedEntryOnly' } else { 'LocalProject' }
         VersionStatus=$VersionStatus; GeneralSource=$generalSource; FileComparison=$general
-        EffectiveStatus=if ($review -or $VersionStatus -ne 'Current') { 'Review' } elseif ($general -eq 'Different') { 'Different' } else { 'Expected' }
+        EffectiveStatus=if ($review) { 'Review' } elseif ($general -eq 'Different') { 'Different' } else { 'Expected' }
         CustomReport=if ($customWeekly) { 'CustomRetained' } else { 'NotDeclared' }
         TemplateReport=if (!$deps.Count) { 'NotDeclared' } elseif ($dependencyReview) { 'Review' } else { 'DependenciesPresent' }
         Workspace=$workspace; Bridge=$bridge.Groups[1].Value; Dependencies=$deps; NeedsReview=[bool]$review
@@ -183,10 +183,19 @@ $reports
 foreach ($issue in $issues) { Write-Warning $issue }
 if ($Summary) {
     $review = @($reports | Where-Object { $_.NeedsReview }).Count
+    $expected = @($reports | Where-Object { $_.EffectiveStatus -eq 'Expected' }).Count
+    $different = @($reports | Where-Object { $_.EffectiveStatus -eq 'Different' }).Count
+    $differences = @($reports | Where-Object { $_.SnapshotDifferences -or $_.FileComparison -eq 'Different' -or $_.ProjectWeekly -eq 'Different' }).Count
+    $incomplete = $limited -or $issues.Count -or !$reports.Count
     [pscustomobject]@{
+        VersionStatus=$VersionStatus
+        ScanCoverage=if ($incomplete) { 'Partial' } else { 'Complete' }
+        DeploymentStatus=if ($incomplete -or $review -or $VersionStatus -ne 'Current') { 'Review' } elseif ($differences) { 'Different' } else { 'Expected' }
+        Expected=$expected; Different=$different; Confirmed=0
+        CustomRetained=@($reports | Where-Object { $_.CustomReport -eq 'CustomRetained' }).Count
         Scope=$ProjectRoot; Projects=$reports.Count; Errors=$issues.ToArray(); Skipped=$issues.Count
         Reviewed=$reports.Count-$review; Pending=$review
-        Differences=@($reports | Where-Object { $_.SnapshotDifferences -or $_.Weekly -eq 'Different' -or $_.ProjectWeekly -eq 'Different' }).Count
+        Differences=$differences
         Coverage=if ($limited -or $issues.Count -or $review -or !$reports.Count) { 'Partial' } else { 'Scanned' }
     }
 }

@@ -171,7 +171,7 @@ if ($test[0].Mode -ne 'Shared+Custom' -or !$test[0].NeedsReview -or $test[0].Dep
 [IO.File]::WriteAllText("$skill/SKILL.md",'sample')
 [IO.File]::WriteAllText("$skill/reference.xlsx",'asset placeholder')
 [IO.File]::WriteAllText("$skill/artifact-template.json",'{"reference":"reference.xlsx"}')
-$test = @(& $scan -ProjectRoot $manage,$dev -SharedActive -Summary -AllowedModule (Join-Path $sample 'sample.md'))
+$test = @(& $scan -ProjectRoot $manage,$dev -SharedActive -Summary -VersionStatus Current -AllowedModule (Join-Path $sample 'sample.md'))
 if ($test[0].Weekly -ne 'CustomRetained' -or !$test[0].HistoricalReference -or !$test[0].LegacyPath -or $test[0].Workspace -ne 'Management' -or $test[1].Workspace -ne 'Development' -or $test[-1].Pending) { throw 'Project routing' }
 $hash = (Get-FileHash $sampleFile).Hash
 & $convert -MigrateEntry -DryRun -ProjectPath $manage
@@ -261,6 +261,75 @@ function Invoke-RestMethod { throw 'Offline fixture' }
 $offline = @(& $tool -Check)
 if (!$offline[0].RemoteError -or $offline[-1].Projects -ne 3) { throw 'Offline inspection' }
 function Invoke-RestMethod { [pscustomobject]@{tag_name=$version} }
+# Summary counts must agree with per-project status, even when all paths were read.
+foreach ($status in 'Unknown','Outdated','Candidate','Current') {
+    $rows = @(& $scan -SharedActive -ProjectRoot $second -Summary -VersionStatus $status)
+    $summary = $rows[-1]
+    $count = @($rows | Where-Object { $_.EffectiveStatus -eq 'Review' }).Count
+    if ($summary.ScanCoverage -ne 'Complete' -or $summary.Confirmed -ne 0 -or
+        $count -ne $summary.Pending -or $summary.Expected + $summary.Different + $summary.Pending -ne $summary.Projects) { throw "Counts: $status" }
+    if ($status -eq 'Current') {
+        if ($summary.DeploymentStatus -ne 'Expected' -or $summary.Expected -ne 1) { throw 'Expected vs confirmed' }
+    } elseif ($summary.Pending -ne 1 -or $summary.Coverage -ne 'Partial' -or $summary.DeploymentStatus -ne 'Review') { throw "False success: $status" }
+}
+if ($offline[-1].Pending -ne $offline[-1].Projects -or $offline[-1].VersionStatus -ne 'Unknown') { throw 'Offline status' }
+
+# A legacy-only root absent from existing JSON must remain visible until reconciled.
+$extra = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+[void][IO.Directory]::CreateDirectory("$extra/.git")
+[IO.File]::AppendAllText($entry,"`r`n本機指定的專案根目錄為 $extra。`r`n")
+$globalHash = (Get-FileHash $entry).Hash
+$rootsHash = (Get-FileHash $rootFile).Hash
+$conflictPlan = @(& $tool -DryRun)
+$conflictCheck = @(& $tool -Check)
+if ($conflictPlan[0].ScopeConflict -notcontains $extra -or $conflictCheck[0].GlobalEntry -or $conflictCheck[0].ScopeConflict -notcontains $extra) { throw 'Scope conflict hidden' }
+foreach ($action in 'Update','Register') {
+    $blocked = $false
+    try {
+        if ($action -eq 'Update') { & $tool } else { & "$checkout/tools/register-shared.ps1" -CodexHome $env:CODEX_HOME }
+    } catch { $blocked = $_.Exception.Message -like 'Scope conflict*' }
+    if (!$blocked -or (Get-FileHash $entry).Hash -ne $globalHash -or (Get-FileHash $rootFile).Hash -ne $rootsHash) { throw "Lost scope: $action" }
+}
+& $tool -Configure -ProjectRoot $extra
+$merged = @(& $tool)
+if ($merged[-1].Scope.Count -ne 3 -or $merged[-1].Scope -notcontains $extra -or [IO.File]::ReadAllText($entry).Contains($extra)) { throw 'Explicit reconciliation failed' }
+
+# Make two valid future releases. Interrupt registration after the first fast-forward.
+git -C $fixture restore --source=v1.1 --staged --worktree agents/weekly-report.md
+git -C $fixture -c user.name=fixture -c user.email=test@example.com commit -qm restored
+git -C $fixture tag v1.3
+[IO.File]::AppendAllText("$fixture/agents/weekly-report.md","next release")
+git -C $fixture add agents/weekly-report.md
+git -C $fixture -c user.name=fixture -c user.email=test@example.com commit -qm newer
+git -C $fixture tag v1.4
+$version = 'v1.3'
+[IO.File]::WriteAllText($entry,"# Keep`n$legacy")
+$busy = [IO.File]::Open($entry,'Open','Read','Read')
+$failed = $false
+try { & $tool } catch { $failed = $true } finally { $busy.Dispose() }
+if (!$failed -or ([IO.File]::ReadAllText($stateFile) | ConvertFrom-Json).Stage -ne 'Register') { throw 'Recovery fixture did not interrupt' }
+$checkpoint = [IO.File]::ReadAllText($stateFile)
+function Invoke-RestMethod {
+    param($Uri)
+    if ($Uri -like '*/tags/v1.3') { return [pscustomobject]@{tag_name='v1.3'} }
+    if ($Uri -ne 'https://api.github.com/repos/gn00982591/AI-Developer-Playbook/releases/latest') { throw "Unexpected query: $Uri" }
+    if ($noLatest) { throw 'Latest offline' }
+    [pscustomobject]@{tag_name='v1.4'}
+}
+$noLatest = $true
+$restored = @(& $tool)
+if ($restored[-1].VersionStatus -ne 'Unknown' -or $restored[-1].DeploymentStatus -ne 'Review' -or
+    (git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.3)) { throw 'Recovery claimed current offline' }
+# Replay the same interrupted checkpoint with a reachable, newer latest release.
+[IO.File]::WriteAllText($stateFile,$checkpoint)
+$noLatest = $false
+$sequence = @(& $tool)
+$passes = @($sequence | Where-Object { $_.UpdateStatus -eq 'Complete' })
+if ($passes.Count -ne 2 -or $passes[0].TargetVersion -ne 'v1.3' -or $passes[0].LatestRelease -ne 'v1.4' -or
+    $passes[0].VersionStatus -ne 'Outdated' -or $passes[0].RecoveryStatus -ne 'Restored' -or
+    $passes[1].TargetVersion -ne 'v1.4' -or $sequence[-1].VersionStatus -ne 'Current' -or
+    (git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.4)) { throw 'Recovery skipped follow-up or reported stale release as current' }
+if ((@(& $tool -Check)[0]).Pending) { throw 'Follow-up checkpoint left pending' }
 [IO.File]::WriteAllText("$checkout/untracked.txt",'keep')
 $blocked = $false
 try { & "$checkout/tools/update-playbook.ps1" } catch { $blocked = $_.Exception.Message -like 'Expected clean*' }

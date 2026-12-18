@@ -51,7 +51,7 @@ if (!(Test-Path -LiteralPath $roots) -and (Test-Path -LiteralPath "$homeDir/AGEN
         if (!$legacyRoot.PSIsContainer -or !$legacyRoot.Parent) { throw 'Invalid legacy scope' }
         $legacyRoot.FullName
     })
-    if (!$Configure -and ($Install -or !$paths.Count -or $DryRun)) { $paths = @(($paths + $import) | Sort-Object -Unique) }
+    if (!$Configure -and (!$Check -or !$paths.Count)) { $paths = @(($paths + $import) | Sort-Object -Unique) }
 }
 $originalRoots = $null
 if (Test-Path -LiteralPath $roots) {
@@ -98,8 +98,21 @@ function Save-Roots {
     if (Compare-Object $paths $roundtrip) { throw 'Scope verification failed' }
 }
 function Get-Registration {
-    & (Join-Path $PSScriptRoot 'register-shared.ps1') -CodexHome $homeDir -Repository $repo -Inspect
+    $plan = & (Join-Path $PSScriptRoot 'register-shared.ps1') -CodexHome $homeDir -Repository $repo -Inspect
+    if ($plan.ScopeConflict.Count -and !$Check -and !$DryRun) {
+        throw "Scope conflict. Reconcile AGENTS.md and project-roots.json before updating: $($plan.ScopeConflict -join ', ')"
+    }
+    return $plan
 }
+function Resolve-ReleaseCommit($release) {
+    $tag = $release.tag_name
+    if ($release.draft -or $release.prerelease -or $tag -notmatch '^v[0-9]+(\.[0-9]+)+$') { throw 'Invalid release' }
+    $refs = @(& git ls-remote $origin "refs/tags/$tag" "refs/tags/$tag^{}")
+    if ($LASTEXITCODE -or !$refs.Count) { throw 'Cannot resolve release' }
+    return ($refs[-1] -split '\s+')[0]
+}
+
+$followUp = $false
 $legacyStatus = Get-LegacyStatus
 if ($DryRun) {
     if ($Configure -or $Check) { throw 'DryRun previews installation or update only' }
@@ -110,7 +123,7 @@ if ($DryRun) {
     if (!$paths.Count -and (Test-Path -LiteralPath $roots)) {
         $paths = @(foreach ($p in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($roots)))) { [string]$p })
     }
-    [pscustomobject]@{DryRun=$true; Pending=$pending; LocalHead=$local; Dirty=$dirty; CurrentEntry=$entry.Current; MigrateGlobal=$entry.Migrating; ImportRoots=$import; Scope=$paths; Legacy=$legacyStatus; Candidate=(Split-Path $PSScriptRoot -Parent)}
+    [pscustomobject]@{DryRun=$true; ScopeConflict=$entry.ScopeConflict; Pending=$pending; LocalHead=$local; Dirty=$dirty; CurrentEntry=$entry.Current; MigrateGlobal=$entry.Migrating; ImportRoots=$import; Scope=$paths; Legacy=$legacyStatus; Candidate=(Split-Path $PSScriptRoot -Parent)}
     & "$PSScriptRoot/check-deployment.ps1" -ProjectRoot $paths -SharedActive -Summary -VersionStatus Candidate -AllowedModule $AllowedModule
     return
 }
@@ -119,6 +132,7 @@ if ($legacyStatus.LegacySchedule -eq 'ReviewEnabled') { Write-Warning 'Review le
 try {
     if ($Configure) {
         if (!(Test-Path -LiteralPath "$repo/.git")) { throw 'Install first' }
+        if (!$ReplaceRoots -and $import.Count) { $paths = @(($paths + $import) | Sort-Object -Unique) }
         Save-Roots
         $log.Result = 'Configured'
         Write-Output $paths
@@ -133,10 +147,7 @@ try {
         $api = 'https://api.github.com/repos/gn00982591/AI-Developer-Playbook/releases'
         $release = if ($pending -and !$Check) { Invoke-RestMethod "$api/tags/$($pending.Release)" } else { Invoke-RestMethod "$api/latest" }
         $tag = $release.tag_name
-        if ($release.draft -or $release.prerelease -or $tag -notmatch '^v[0-9]+(\.[0-9]+)+$') { throw 'Invalid release' }
-        $refs = @(& git ls-remote $origin "refs/tags/$tag" "refs/tags/$tag^{}")
-        if ($LASTEXITCODE -or !$refs.Count) { throw 'Cannot resolve release' }
-        $target = ($refs[-1] -split '\s+')[0]
+        $target = Resolve-ReleaseCommit $release
     } catch {
         if (!$Check) { throw }
         $remoteError = "$_"
@@ -174,7 +185,7 @@ try {
             try { if (![IO.File]::ReadAllText((Join-Path $repo $file)).Trim()) { $file } } catch { $file }
         })
         [pscustomobject]@{
-            Pending=$pending; Legacy=$legacyStatus; Head=$before; LocalVersion=(Invoke-BookGit describe --tags --always); Latest=$tag; ReleaseCommit=$target
+            Pending=$pending; ScopeConflict=$entry.ScopeConflict; Legacy=$legacyStatus; Head=$before; LocalVersion=(Invoke-BookGit describe --tags --always); Latest=$tag; ReleaseCommit=$target
             Current=($before -eq $target); RemoteError=$remoteError; Branch=$branch; Origin=$url; ValidCheckout=$valid
             Dirty=$dirty; GlobalEntry=[bool]$entry.Current; EntryError=$entryError; Missing=$missing
         }
@@ -214,16 +225,44 @@ try {
     $stage = 'Register'
     Save-Checkpoint $stage
     & (Join-Path $repo 'tools/register-shared.ps1') -CodexHome $homeDir
+    $log.TargetVersion = $tag
+    $log.RecoveryStatus = 'NotRequired'
+    $latest = $tag
+    $versionState = 'Current'
+    if ($pending) {
+        $log.RecoveryStatus = 'Restored'
+        $latest = $null
+        $versionState = 'Unknown'
+        try {
+            $fresh = Invoke-RestMethod "$api/latest"
+            $freshCommit = Resolve-ReleaseCommit $fresh
+            $latest = $fresh.tag_name
+            if ($freshCommit -eq $target) { $versionState = 'Current' }
+            elseif ($latest -ne $tag) {
+                $versionState = 'Outdated'
+                $followUp = $true
+            } else { throw 'Restored tag changed during verification' }
+        } catch {
+            $log.LatestError = $_.Exception.Message
+            Write-Warning "Recovery succeeded but latest release verification failed: $_"
+        }
+    }
+    $log.LatestRelease = $latest
+    $log.VersionStatus = $versionState
     $stage = 'Audit'
     Save-Checkpoint $stage
-    $result = @(& (Join-Path $repo 'tools/check-deployment.ps1') -Summary -SharedActive -ProjectRoot $paths -VersionStatus Current -AllowedModule $AllowedModule)
+    $result = @(& (Join-Path $repo 'tools/check-deployment.ps1') -Summary -SharedActive -ProjectRoot $paths -VersionStatus $versionState -AllowedModule $AllowedModule)
     $log.After = Invoke-BookGit rev-parse HEAD
     $log.GlobalEntry = $homeDir
     $log.Scan = $result
     Save-Checkpoint Complete
     $log.Result = $result[-1].Coverage
+    $log.UpdateStatus = 'Complete'
+    $log.DeploymentStatus = $result[-1].DeploymentStatus
+    [pscustomobject]@{UpdateStatus='Complete'; RecoveryStatus=$log.RecoveryStatus; TargetVersion=$tag; LatestRelease=$latest; VersionStatus=$versionState; FollowUp=$followUp}
     $result
 } catch {
+    $log.UpdateStatus = 'Failed'
     $log.Error = $_.Exception.Message
     try { $log.After = Invoke-BookGit rev-parse HEAD } catch { $log.After = 'Unknown' }
     if (!$Check) { Write-Warning "Stopped at $stage. Correct the reported problem and rerun installation or update. Do not reset Git." }
@@ -245,4 +284,9 @@ try {
     }
 }
 
+# The first run has already recorded Complete and its own immutable history.
+# A single fresh update revalidates the latest tag and all fast-forward guards.
+if ($followUp) {
+    & "$repo/tools/update-playbook.ps1" -ProjectRoot $paths -AllowedModule $AllowedModule
+}
 } finally { Exit-BookLock $operationLock }
