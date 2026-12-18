@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([switch]$DryRun,[switch]$Install,[switch]$Check,[switch]$Configure,[switch]$ReplaceRoots, [string[]]$ProjectRoot)
+param([switch]$DryRun,[switch]$Install,[switch]$Check,[switch]$Configure,[switch]$ReplaceRoots, [string[]]$ProjectRoot,[string[]]$AllowedModule)
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/playbook-io.ps1"
 $operationLock = $null
@@ -100,7 +100,7 @@ if ($DryRun) {
         $paths = @(foreach ($p in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($roots)))) { [string]$p })
     }
     [pscustomobject]@{DryRun=$true; Pending=$pending; LocalHead=$local; Dirty=$dirty; CurrentEntry=$entry.Current; MigrateGlobal=$entry.Migrating; ImportRoots=$import; Scope=$paths; Legacy=$legacyStatus; Candidate=(Split-Path $PSScriptRoot -Parent)}
-    & "$PSScriptRoot/check-deployment.ps1" -ProjectRoot $paths -SharedActive -Summary
+    & "$PSScriptRoot/check-deployment.ps1" -ProjectRoot $paths -SharedActive -Summary -VersionStatus Candidate -AllowedModule $AllowedModule
     return
 }
 $log.Legacy = $legacyStatus
@@ -158,7 +158,8 @@ try {
             Current=($before -eq $target); RemoteError=$remoteError; Branch=$branch; Origin=$url; ValidCheckout=$valid
             Dirty=$dirty; GlobalEntry=[bool]$entry.Current; EntryError=$entryError; Missing=$missing
         }
-        & (Join-Path $PSScriptRoot 'check-deployment.ps1') -ProjectRoot $paths -Summary -SharedActive:($entry.Current -and !$entryError -and !$missing.Count -and $valid)
+        $versionState = if (!$target -or $dirty -or !$valid -or $missing.Count) { 'Unknown' } elseif ($before -eq $target) { 'Current' } else { 'Outdated' }
+        & (Join-Path $PSScriptRoot 'check-deployment.ps1') -VersionStatus $versionState -AllowedModule $AllowedModule -ProjectRoot $paths -Summary -SharedActive:($entry.Current -and !$entryError -and !$missing.Count -and $valid)
         return
     }
     if (!$valid -or $dirty) { throw 'Expected clean shared installation on main or playbook-release' }
@@ -195,7 +196,7 @@ try {
     & (Join-Path $repo 'tools/register-shared.ps1') -CodexHome $homeDir
     $stage = 'Audit'
     Save-Checkpoint $stage
-    $result = @(& (Join-Path $repo 'tools/check-deployment.ps1') -Summary -SharedActive -ProjectRoot $paths)
+    $result = @(& (Join-Path $repo 'tools/check-deployment.ps1') -Summary -SharedActive -ProjectRoot $paths -VersionStatus Current -AllowedModule $AllowedModule)
     $log.After = Invoke-BookGit rev-parse HEAD
     $log.GlobalEntry = $homeDir
     $log.Scan = $result

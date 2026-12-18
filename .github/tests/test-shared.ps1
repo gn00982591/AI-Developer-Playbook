@@ -62,7 +62,22 @@ $legacy = [IO.File]::ReadAllText("$checkout/tools/legacy/global-v1.md").Replace(
 [IO.File]::WriteAllText($entry,"# Personal`n$legacy`n# Retain this")
 $version = 'v1.1'
 git -C $checkout switch -c main
+# A separate handle denies replace, but permits preflight reads.
+$beforeFault = (Get-FileHash $entry).Hash
+$busy = [IO.File]::Open($entry,'Open','Read','Read')
+$failed = $false
+try { & "$checkout/tools/update-playbook.ps1" } catch { $failed = $true } finally { $busy.Dispose() }
+$stateFile = "$shared/update-state.json"
+$state = [IO.File]::ReadAllText($stateFile) | ConvertFrom-Json
+if (!$failed -or $state.Stage -ne 'Register' -or $state.Actual -ne (git -C $fixture rev-parse v1.1) -or (Get-FileHash $entry).Hash -ne $beforeFault) { throw 'Failed entry replacement lost the original or checkpoint' }
+$version = 'v1.0'
+$failed = $false
+try { & "$checkout/tools/update-playbook.ps1" } catch { $failed = $_.Exception.Message -like 'Recovery target*' }
+if (!$failed -or (Get-FileHash $entry).Hash -ne $beforeFault) { throw 'Changed release accepted during recovery' }
+$version = 'v1.1'
 & "$checkout/tools/update-playbook.ps1"
+$state = [IO.File]::ReadAllText($stateFile) | ConvertFrom-Json
+if ($state.Stage -ne 'Complete' -or $state.Before -ne (git -C $fixture rev-parse v1.0)) { throw 'Resume did not retain original version' }
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.1)) { throw 'Upgrade' }
 $again = @(& "$checkout/tools/update-playbook.ps1" | Where-Object { $_.Project })
 if ($again.Count -ne 2 -or 'Different' -notin $again.ProjectWeekly) { throw 'Already current scan' }
@@ -99,7 +114,7 @@ $second = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
 & $tool -Configure -ProjectRoot $root,$second,$root
 $audit = @(& $tool -Check)
 if ($audit[-1].Projects -ne 3 -or $audit[-1].Scope.Count -ne 2 -or $audit[-1].Skipped) { throw 'Scope maintenance' }
-if (@($audit | Where-Object { $_.EffectiveSource -eq 'Shared' -and $_.Weekly -eq 'Match' }).Count -ne 2) { throw 'Shared routing' }
+if (@($audit | Where-Object { $_.EffectiveSource -eq 'Shared' -and $_.Weekly -eq 'Baseline' -and $_.EffectiveStatus -eq 'Expected' }).Count -ne 2) { throw 'Shared routing' }
 $scan = "$checkout/tools/check-deployment.ps1"
 $partial = @(& $scan -SharedActive -ProjectRoot "$root/missing",$second -Summary)
 if ($partial[-1].Skipped -ne 1 -or $partial[-1].Projects -ne 1 -or $partial[-1].Coverage -ne 'Partial') { throw 'Incomplete scan' }
@@ -142,7 +157,7 @@ if ($test[0].Mode -ne 'Shared+Custom' -or !$test[0].NeedsReview -or $test[0].Dep
 [IO.File]::WriteAllText("$skill/SKILL.md",'sample')
 [IO.File]::WriteAllText("$skill/reference.xlsx",'asset placeholder')
 [IO.File]::WriteAllText("$skill/artifact-template.json",'{"reference":"reference.xlsx"}')
-$test = @(& $scan -ProjectRoot $manage,$dev -SharedActive -Summary)
+$test = @(& $scan -ProjectRoot $manage,$dev -SharedActive -Summary -AllowedModule (Join-Path $sample 'sample.md'))
 if ($test[0].Weekly -ne 'CustomRetained' -or !$test[0].HistoricalReference -or !$test[0].LegacyPath -or $test[0].Workspace -ne 'Management' -or $test[1].Workspace -ne 'Development' -or $test[-1].Pending) { throw 'Project routing' }
 $hash = (Get-FileHash $sampleFile).Hash
 & $convert -MigrateEntry -DryRun -ProjectPath $manage
@@ -168,6 +183,62 @@ if ((Get-FileHash $entry).Hash -ne $beforePreview -or (Get-FileHash "$shared/log
     $node.LinkType = 'Junction'
     if (Test-LocalItem $node) { throw 'Linked directory accepted' }
 }
+# Inventory all files, hidden git state and empty directories across both dry runs.
+function Get-Inventory {
+    foreach ($tree in $shared,$env:CODEX_HOME,$sample,$root,$second) {
+        foreach ($node in Get-ChildItem -Force -Recurse -LiteralPath $tree | Sort-Object FullName) {
+            if ($node.PSIsContainer) { $node.FullName }
+            else { $node.FullName + ':' + (Get-FileHash -LiteralPath $node.FullName).Hash + ':' + $node.LastWriteTimeUtc.Ticks }
+        }
+    }
+}
+$startTree = @(Get-Inventory)
+$null = & $tool -DryRun -ProjectRoot $manage,$root -AllowedModule (Join-Path $sample 'sample.md')
+$null = & $convert -MigrateEntry -DryRun -ProjectPath $dev
+$null = & $tool -Check
+if (Compare-Object $startTree @(Get-Inventory)) { throw 'Read-only tree changed' }
+# Detect a second writer in another process.
+. "$checkout/tools/playbook-io.ps1"
+$guard = Enter-BookLock
+try {
+    $job = Start-Job -ScriptBlock {
+        param($script,$scope)
+        try { & $script -Configure -ProjectRoot $scope } catch { $_.Exception.Message }
+    } -ArgumentList $tool,$second
+    $feedback = Receive-Job $job -Wait -AutoRemoveJob
+    if ($feedback -notmatch 'already running') { throw "Concurrent writer not rejected: $feedback" }
+} finally { Exit-BookLock $guard }
+# Preserve existing roots on addition, remove only by explicit replacement.
+& $tool -Configure -ProjectRoot $second
+if ((@(& $tool -Check)[-1]).Scope.Count -ne 2) { throw 'Implicit scope removal' }
+& $tool -Configure -ReplaceRoots -ProjectRoot $second
+if ((@(& $tool -Check)[-1]).Scope.Count -ne 1) { throw 'Explicit replacement failed' }
+& $tool -Configure -ProjectRoot $root
+$sharedHash = (Get-FileHash $file).Hash
+& "$book/tools/install-project.ps1" -ProjectPath $project
+if ((Get-FileHash $file).Hash -ne $sharedHash) { throw 'Standalone rerun changed shared mode' }
+Copy-Item "$checkout/tools/legacy/project-v0.78.md" "$dev/AGENTS.md" -Force
+& $convert -UseShared -ProjectPath $dev
+if (![IO.File]::ReadAllText("$dev/AGENTS.md").Contains('playbook-project:shared:v2')) { throw 'Legacy standard template rejected' }
+# Emulate a synced root. A nested project and snapshot must not be traversed.
+$previousSync = $env:OneDrive
+$previousWork = $env:PLAYBOOK_WORK_ROOT
+try {
+    $env:OneDrive = $manage
+    $env:PLAYBOOK_WORK_ROOT = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+    [void][IO.Directory]::CreateDirectory("$manage/.ai-rules")
+    [void][IO.Directory]::CreateDirectory("$manage/nested/.git")
+    [IO.File]::WriteAllText("$manage/.ai-rules/weekly-report.md",'not inspected')
+    [IO.File]::WriteAllText($sampleFile,"$legacyBlock`r`n$body")
+    $limited = @(& $scan -ProjectRoot $manage -SharedActive -Summary)
+    if ($limited[-1].Projects -ne 1 -or $limited[0].SnapshotWeekly -ne 'Uninspected' -or !$limited[0].NeedsReview -or $limited[0].TemplateReport -ne 'Review') { throw 'Sync boundary' }
+    $syncBackups = @(Get-ChildItem $manage -Filter '*.bak').Count
+    & $convert -MigrateEntry -ProjectPath $manage
+    if (@(Get-ChildItem $manage -Filter '*.bak').Count -ne $syncBackups -or !(Get-ChildItem $env:PLAYBOOK_WORK_ROOT -Recurse -Filter '*.bak')) { throw 'Synced backup location' }
+    $link = Join-Path $sample 'alias'
+    $null = New-Item -ItemType Junction -Path $link -Target $manage
+    if ((Get-BookPathKind "$link/AGENTS.md") -ne 'Blocked') { throw 'Linked ancestor' }
+} finally { $env:OneDrive = $previousSync; $env:PLAYBOOK_WORK_ROOT = $previousWork }
 function Invoke-RestMethod { throw 'Offline fixture' }
 $offline = @(& $tool -Check)
 if (!$offline[0].RemoteError -or $offline[-1].Projects -ne 3) { throw 'Offline inspection' }
