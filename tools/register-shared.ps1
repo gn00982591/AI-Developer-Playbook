@@ -1,5 +1,9 @@
 ﻿param([Parameter(Mandatory)][string]$CodexHome,[switch]$Inspect,[string]$Repository)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/playbook-io.ps1"
+$operationLock = $null
+if (!$Inspect) { $operationLock = Enter-BookLock }
+try {
 $repo = Split-Path $PSScriptRoot -Parent
 if ($Repository) { $repo = $Repository }
 $file = Join-Path $CodexHome 'AGENTS.md'
@@ -19,6 +23,8 @@ $start
 收到「更新 Playbook」、「檢查 Playbook」、「檢查週報格式」、「修復 Playbook」、「設定 Playbook 專案目錄」或「切換為共用 Playbook」時，先讀「$repo\agents\update-playbook.md」。檢查時唯讀。
 $end
 "@
+if ((Get-BookPathKind $file) -eq 'Blocked') { throw 'Global entry unavailable' }
+$existed = Test-Path -LiteralPath $file
 $s = ''
 $enc = New-Object Text.UTF8Encoding($false,$true)
 if (Test-Path -LiteralPath $file) {
@@ -44,13 +50,18 @@ if ($s.Contains($start) -or $s.Contains($end)) {
     $new = $s + "`r`n`r`n$block`r`n"
 }
 if ($outside -match '更新 Playbook|更新共用 Playbook|本機專案預設使用共用 Playbook') { throw "Conflicting global Playbook instructions in $file. Review before registration." }
+if (Test-Path -LiteralPath (Join-Path (Split-Path $repo -Parent) 'project-roots.json')) {
+    $new = [regex]::Replace($new,'(?m)^本機指定的專案根目錄為[ \t]+[A-Za-z]:[\\/][^\r\n]+?。[ \t]*\r?$','專案掃描範圍以共用安裝的 project-roots.json 為準。')
+}
 if ($Inspect) {
     return [pscustomobject]@{ Current=($new -ceq $original); Migrating=$match.Success; File=$file }
 }
 [void][IO.Directory]::CreateDirectory($CodexHome)
 if ($new -cne $original) {
-    if ($original.Length) { [IO.File]::Copy($file,"$file.$([guid]::NewGuid()).bak") }
-    [IO.File]::WriteAllText($file,$new,$enc)
+    if ($existed) { Save-BookText $file $new $enc -Backup -Expected $original }
+    else { Save-BookText $file $new $enc -NewOnly }
 }
 if ([IO.File]::ReadAllText($file) -cne $new) { throw 'Registration failed' }
 Write-Output "Verified $file"
+
+} finally { Exit-BookLock $operationLock }

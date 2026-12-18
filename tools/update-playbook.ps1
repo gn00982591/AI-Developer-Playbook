@@ -1,10 +1,23 @@
 ﻿[CmdletBinding()]
-param([switch]$DryRun,[switch]$Install,[switch]$Check,[switch]$Configure, [string[]]$ProjectRoot)
+param([switch]$DryRun,[switch]$Install,[switch]$Check,[switch]$Configure,[switch]$ReplaceRoots, [string[]]$ProjectRoot)
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/playbook-io.ps1"
+$operationLock = $null
+if (!$Check -and !$DryRun) { $operationLock = Enter-BookLock }
+try {
 $base = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AI-Developer-Playbook'
 $repo = Join-Path $base 'repository'
 $origin = 'https://github.com/gn00982591/AI-Developer-Playbook.git'
 $roots = Join-Path $base 'project-roots.json'
+if ($ReplaceRoots -and !$Configure) { throw 'ReplaceRoots requires Configure' }
+if ((Get-BookPathKind $base) -ne 'Local') { throw 'Shared state must be local' }
+$stateFile = Join-Path $base 'update-state.json'
+$pending = $null
+if (Test-Path -LiteralPath $stateFile) {
+    $pending = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($stateFile))
+    if ($pending.Stage -eq 'Complete') { $pending = $null }
+    elseif ($Configure) { throw 'Resume the unfinished update before configuration' }
+}
 $paths = @(foreach ($p in $ProjectRoot) {
     $dir = Get-Item -LiteralPath $p
     if (!$dir.PSIsContainer -or !$dir.Parent) { throw "Expected a project directory: $p" }
@@ -17,7 +30,7 @@ function Invoke-BookGit {
 }
 
 $homeDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
-$required = @('templates/AGENTS.md','agents/update-playbook.md','agents/weekly-report.md','agents/project-progress.md','tools/install-shared.ps1','tools/update-playbook.ps1','tools/register-shared.ps1','tools/check-deployment.ps1','tools/legacy/global-v1.md')
+$required = @('templates/AGENTS.md','agents/update-playbook.md','agents/weekly-report.md','agents/project-progress.md','tools/install-shared.ps1','tools/update-playbook.ps1','tools/register-shared.ps1','tools/check-deployment.ps1','tools/legacy/global-v1.md','tools/playbook-io.ps1','tools/install-project.ps1','tools/legacy/project-v0.78.md','tools/legacy/update-v0.81.md','tools/legacy/update-v1.md')
 $stage = 'Preflight'
 $before = $null
 $target = $null
@@ -35,6 +48,25 @@ if (!(Test-Path -LiteralPath $roots) -and (Test-Path -LiteralPath "$homeDir/AGEN
     })
     if (!$Configure -and ($Install -or !$paths.Count -or $DryRun)) { $paths = @(($paths + $import) | Sort-Object -Unique) }
 }
+$originalRoots = $null
+if (Test-Path -LiteralPath $roots) {
+    $originalRoots = [IO.File]::ReadAllText($roots)
+    if (!$ReplaceRoots) {
+        $saved = @(foreach ($p in (ConvertFrom-Json -InputObject $originalRoots)) {
+            if (![IO.Path]::IsPathRooted($p)) { throw 'Invalid project-roots.json' }
+            [string]$p
+        })
+        if ($Install -or $Configure -or !$paths.Count) { $paths = @(($paths + $saved) | Sort-Object -Unique) }
+    }
+}
+if ($pending -and !$Check) {
+    if ($pending.Home -ne $homeDir -or $pending.Target -notmatch '^[0-9a-f]{40}$') { throw 'Unexpected recovery context' }
+    $paths = @($pending.Roots)
+}
+function Save-Checkpoint([string]$Step) {
+    $record = [ordered]@{Stage=$Step; Before=$before; Target=$target; Release=$tag; Home=$homeDir; Roots=$paths; SaveScope=$persist; Actual=(Invoke-BookGit rev-parse HEAD)}
+    Save-BookText $stateFile (ConvertTo-Json -InputObject $record -Depth 6)
+}
 function Get-LegacyStatus {
     $tasks = @()
     $state = 'Unknown'
@@ -48,8 +80,11 @@ function Get-LegacyStatus {
 }
 function Save-Roots {
     if (!$paths.Count) { return }
-    if (Test-Path -LiteralPath $roots) { [IO.File]::Copy($roots,"$roots.$([guid]::NewGuid()).bak") }
-    [IO.File]::WriteAllText($roots,(ConvertTo-Json -InputObject $paths))
+    $payload = ConvertTo-Json -InputObject $paths
+    if ($null -eq $originalRoots) { Save-BookText $roots $payload -NewOnly }
+    else { Save-BookText $roots $payload -Expected $originalRoots -Backup }
+    $roundtrip = @(foreach ($value in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($roots)))) { [string]$value })
+    if (Compare-Object $paths $roundtrip) { throw 'Scope verification failed' }
 }
 function Get-Registration {
     & (Join-Path $PSScriptRoot 'register-shared.ps1') -CodexHome $homeDir -Repository $repo -Inspect
@@ -64,7 +99,7 @@ if ($DryRun) {
     if (!$paths.Count -and (Test-Path -LiteralPath $roots)) {
         $paths = @(foreach ($p in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($roots)))) { [string]$p })
     }
-    [pscustomobject]@{DryRun=$true; LocalHead=$local; Dirty=$dirty; CurrentEntry=$entry.Current; MigrateGlobal=$entry.Migrating; ImportRoots=$import; Scope=$paths; Legacy=$legacyStatus; Candidate=(Split-Path $PSScriptRoot -Parent)}
+    [pscustomobject]@{DryRun=$true; Pending=$pending; LocalHead=$local; Dirty=$dirty; CurrentEntry=$entry.Current; MigrateGlobal=$entry.Migrating; ImportRoots=$import; Scope=$paths; Legacy=$legacyStatus; Candidate=(Split-Path $PSScriptRoot -Parent)}
     & "$PSScriptRoot/check-deployment.ps1" -ProjectRoot $paths -SharedActive -Summary
     return
 }
@@ -84,7 +119,8 @@ try {
     }
     $remoteError = $null
     try {
-        $release = Invoke-RestMethod 'https://api.github.com/repos/gn00982591/AI-Developer-Playbook/releases/latest'
+        $api = 'https://api.github.com/repos/gn00982591/AI-Developer-Playbook/releases'
+        $release = if ($pending -and !$Check) { Invoke-RestMethod "$api/tags/$($pending.Release)" } else { Invoke-RestMethod "$api/latest" }
         $tag = $release.tag_name
         if ($release.draft -or $release.prerelease -or $tag -notmatch '^v[0-9]+(\.[0-9]+)+$') { throw 'Invalid release' }
         $refs = @(& git ls-remote $origin "refs/tags/$tag" "refs/tags/$tag^{}")
@@ -118,7 +154,7 @@ try {
             try { if (![IO.File]::ReadAllText((Join-Path $repo $file)).Trim()) { $file } } catch { $file }
         })
         [pscustomobject]@{
-            Legacy=$legacyStatus; Head=$before; LocalVersion=(Invoke-BookGit describe --tags --always); Latest=$tag; ReleaseCommit=$target
+            Pending=$pending; Legacy=$legacyStatus; Head=$before; LocalVersion=(Invoke-BookGit describe --tags --always); Latest=$tag; ReleaseCommit=$target
             Current=($before -eq $target); RemoteError=$remoteError; Branch=$branch; Origin=$url; ValidCheckout=$valid
             Dirty=$dirty; GlobalEntry=[bool]$entry.Current; EntryError=$entryError; Missing=$missing
         }
@@ -126,14 +162,22 @@ try {
         return
     }
     if (!$valid -or $dirty) { throw 'Expected clean shared installation on main or playbook-release' }
+    $persist = $Install -or $import.Count -gt 0
+    if ($pending) {
+        if ($target -ne $pending.Target -or $tag -ne $pending.Release -or $before -notin @($pending.Before,$pending.Target)) { throw 'Recovery target or checkout changed. Preserve state for review.' }
+        $persist = $pending.SaveScope
+        $log.ResumedFrom = $pending.Stage
+        $before = $pending.Before
+    }
     $stage = 'Verify release'
     Invoke-BookGit fetch --no-tags origin "refs/tags/$tag"
     if ((Invoke-BookGit rev-parse 'FETCH_HEAD^{commit}') -ne $target) { throw 'Release tag mismatch' }
     foreach ($file in $required) {
         if (![string]::Join('',@(Invoke-BookGit show "${target}:$file")).Trim()) { throw "Invalid release file: $file" }
     }
-    if ($before -ne $target) {
-        Invoke-BookGit merge-base --is-ancestor HEAD $target
+    Invoke-BookGit merge-base --is-ancestor HEAD $target
+    Save-Checkpoint 'Verified'
+    if ((Invoke-BookGit rev-parse HEAD) -ne $target) {
         $stage = 'Fast-forward'
         Invoke-BookGit merge --ff-only $target
     }
@@ -143,18 +187,24 @@ try {
     }
     Write-Output "$before -> $target $tag $($release.html_url)"
     Invoke-BookGit diff --name-status $before $target
+    $stage = 'Scope'
+    Save-Checkpoint $stage
+    if ($persist) { Save-Roots }
     $stage = 'Register'
+    Save-Checkpoint $stage
     & (Join-Path $repo 'tools/register-shared.ps1') -CodexHome $homeDir
-    if ($Install -or $import.Count) { Save-Roots }
     $stage = 'Audit'
+    Save-Checkpoint $stage
     $result = @(& (Join-Path $repo 'tools/check-deployment.ps1') -Summary -SharedActive -ProjectRoot $paths)
     $log.After = Invoke-BookGit rev-parse HEAD
     $log.GlobalEntry = $homeDir
     $log.Scan = $result
+    Save-Checkpoint Complete
     $log.Result = $result[-1].Coverage
     $result
 } catch {
     $log.Error = $_.Exception.Message
+    try { $log.After = Invoke-BookGit rev-parse HEAD } catch { $log.After = 'Unknown' }
     if (!$Check) { Write-Warning "Stopped at $stage. Correct the reported problem and rerun installation or update. Do not reset Git." }
     throw
 } finally {
@@ -167,8 +217,10 @@ try {
             $logs = Join-Path $base 'logs'
             [void][IO.Directory]::CreateDirectory($logs)
             $json = ConvertTo-Json -InputObject $log -Depth 8
-            [IO.File]::WriteAllText((Join-Path $logs "$([guid]::NewGuid()).json"),$json)
-            [IO.File]::WriteAllText((Join-Path $logs 'last-update.json'),$json)
+            Save-BookText (Join-Path $logs "$([guid]::NewGuid()).json") $json -NewOnly
+            Save-BookText (Join-Path $logs 'last-update.json') $json
         } catch { Write-Warning "Could not persist history: $_" }
     }
 }
+
+} finally { Exit-BookLock $operationLock }

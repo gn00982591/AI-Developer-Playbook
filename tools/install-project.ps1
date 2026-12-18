@@ -7,17 +7,23 @@
 )
 
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/playbook-io.ps1"
+$operationLock = $null
+if (!$DryRun) { $operationLock = Enter-BookLock }
+try {
 $PlaybookPath = Split-Path -Parent $PSScriptRoot
 $ProjectRoot = (Resolve-Path -LiteralPath $ProjectPath).ProviderPath
 $ExpectedPlaybookPath = Join-Path $ProjectRoot '.agents/AI-Developer-Playbook'
+if ((Get-BookPathKind "$ProjectRoot/AGENTS.md") -eq 'Blocked') { throw 'Unavailable or linked project entry' }
 if ($MigrateEntry) {
     if ($UseShared) { throw 'Choose one migration mode' }
     $file = Join-Path $ProjectRoot 'AGENTS.md'
     $node = Get-Item -LiteralPath $file -Force
     if ($node.LinkType -or ([int]$node.Attributes -band 0x441000)) { throw 'Entry unavailable or linked' }
     $bytes = [IO.File]::ReadAllBytes($file)
-    $utf = [Text.UTF8Encoding]::new($false,$true)
-    $original = $utf.GetString($bytes)
+    $bom = $bytes.Length -ge 3 -and $bytes[0] -eq 239 -and $bytes[1] -eq 187 -and $bytes[2] -eq 191
+    $utf = [Text.UTF8Encoding]::new($bom,$true)
+    $original = [IO.File]::ReadAllText($file,$utf)
     $pattern = '(?s)\A\uFEFF?\s*<!-- shared-playbook:(v[12]) -->.*?<!-- /shared-playbook:\1 -->'
     $m = [regex]::Match($original,$pattern)
     if (!$m.Success -or [regex]::Matches($original,'<!-- /?shared-playbook:').Count -ne 2) { throw 'Missing or ambiguous shared block' }
@@ -31,10 +37,7 @@ if ($MigrateEntry) {
     }
     [pscustomobject]@{Project=$ProjectRoot; From=$v; To='v2'; Changed=($original -cne $next); Preview=[bool]$DryRun}
     if ($DryRun -or $v -eq 'v2') { return }
-    if ($original -cne $utf.GetString([IO.File]::ReadAllBytes($file))) { throw 'Project changed during migration' }
-    [IO.File]::Copy($file,"$file.$([guid]::NewGuid()).bak")
-    [IO.File]::WriteAllText($file,$next,$utf)
-    if ($utf.GetString([IO.File]::ReadAllBytes($file)) -cne $next) { throw 'Migration verification failed' }
+    Save-BookText $file $next $utf -Expected $original -Backup
     return
 }
 if ($DryRun) { throw 'Use -MigrateEntry with -DryRun' }
@@ -47,19 +50,19 @@ if ($UseShared) {
     $file = Join-Path $ProjectRoot 'AGENTS.md'
     $managed = "<!-- playbook-project:shared:v2 -->`n使用全域共用 Playbook 的 templates/AGENTS.md，忽略本機獨立副本，保留 .ai-rules/ 優先順序。"
     if (Test-Path -LiteralPath $file) {
-        $existing = [IO.File]::ReadAllText($file).Replace("`r",'').Trim()
+        $original = [IO.File]::ReadAllText($file)
+        $existing = $original.Replace("`r",'').Trim()
         if ($existing -ceq $managed) { return }
         $standard = [IO.File]::ReadAllText("$PlaybookPath/templates/AGENTS.md").Replace("`r",'').Trim()
         $pattern = '(?s)<!-- ai-developer-playbook:update-playbook -->.*?<!-- /ai-developer-playbook:update-playbook -->'
         $currentBlock = [regex]::Match($standard,$pattern).Value
-        $known = @($standard)
+        $known = @($standard,[IO.File]::ReadAllText("$PSScriptRoot/legacy/project-v0.78.md").Replace("`r",'').Trim())
         foreach ($legacy in 'update-v0.81.md','update-v1.md') {
             $known += $standard.Replace($currentBlock,[IO.File]::ReadAllText("$PSScriptRoot/legacy/$legacy").Replace("`r",'').Trim())
         }
         if ($existing -cnotin $known) { throw 'Custom project rules retained. Review before switching.' }
-        [IO.File]::Copy($file,"$file.$([guid]::NewGuid()).bak")
-    }
-    [IO.File]::WriteAllText($file,$managed)
+        Save-BookText $file $managed -Expected $original -Backup
+    } else { Save-BookText $file $managed -NewOnly }
     if ([IO.File]::ReadAllText($file) -cne $managed) { throw 'Switch verification failed' }
     return
 }
@@ -93,7 +96,7 @@ foreach ($Workflow in $ReportWorkflows) {
 $ProjectAgents = Join-Path $ProjectRoot 'AGENTS.md'
 $Template = Join-Path $PlaybookPath 'templates/AGENTS.md'
 if (-not (Test-Path -LiteralPath $ProjectAgents)) {
-    Copy-Item -LiteralPath $Template -Destination $ProjectAgents
+    Save-BookText $ProjectAgents ([IO.File]::ReadAllText($Template)) -NewOnly
 } else {
     $Reader = [System.IO.StreamReader]::new($ProjectAgents, $true)
     try {
@@ -102,6 +105,11 @@ if (-not (Test-Path -LiteralPath $ProjectAgents)) {
     } finally {
         $Reader.Dispose()
     }
+    if ($ExistingRules -match '<!-- (?:shared-playbook:|playbook-project:shared:)') {
+        Write-Output 'Shared mode retained. Use -MigrateEntry for managed bridge changes.'
+        return
+    }
+    $initial = $ExistingRules
     $TemplateRules = Get-Content -LiteralPath $Template -Raw -Encoding UTF8
     $Newline = [Environment]::NewLine
     if ($ExistingRules.Contains("`r`n")) {
@@ -125,9 +133,7 @@ if (-not (Test-Path -LiteralPath $ProjectAgents)) {
                 if (Test-Path -LiteralPath $Path) { [IO.File]::ReadAllText($Path).Replace("`r",'').Trim() }
             })
             if ($New -and $Normalized -cin $Known) {
-                [IO.File]::Copy($ProjectAgents,"$ProjectAgents.$([guid]::NewGuid()).bak")
                 $ExistingRules = $ExistingRules.Replace($Old, ($New -replace '\r?\n', $Newline))
-                [IO.File]::WriteAllText($ProjectAgents, $ExistingRules, $Encoding)
             } else { Write-Warning 'Custom update entry retained. Review manually.' }
         }
     } elseif ($ExistingRules.Contains('ai-developer-playbook:update-playbook')) {
@@ -157,11 +163,14 @@ if (-not (Test-Path -LiteralPath $ProjectAgents)) {
     if ($Entries) {
         $Separator = $Newline + $Newline
         $Entry = $Entries -join $Separator
-        [System.IO.File]::AppendAllText($ProjectAgents, "$Separator$Entry$Newline", $Encoding)
+        $ExistingRules += "$Separator$Entry$Newline"
     }
+    if ($initial -cne $ExistingRules) { Save-BookText $ProjectAgents $ExistingRules $Encoding -Expected $initial -Backup }
 }
 
 Write-Host "Playbook workflows and project setup guidance registered in $ProjectAgents"
 Write-Host 'Project setup: record approved template paths, folder layout, and content scope in the project AGENTS.md.'
 Write-Host "Project setup rules: $ProgressGuide"
 Write-Host 'Support-only work: Include only support-related content.'
+
+} finally { Exit-BookLock $operationLock }

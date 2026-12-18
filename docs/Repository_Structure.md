@@ -98,6 +98,8 @@
         - [check-deployment.ps1](../tools/check-deployment.ps1)
         - [install-project.ps1](../tools/install-project.ps1)
         - [install-shared.ps1](../tools/install-shared.ps1)
+        - [playbook-io.ps1](../tools/playbook-io.ps1)
+        - [legacy/project-v0.78.md](../tools/legacy/project-v0.78.md)
         - [legacy/global-v1.md](../tools/legacy/global-v1.md)
         - [legacy/update-v1.md](../tools/legacy/update-v1.md)
         - [legacy/update-v0.81.md](../tools/legacy/update-v0.81.md)
