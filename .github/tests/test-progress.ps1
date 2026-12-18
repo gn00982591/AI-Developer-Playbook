@@ -87,6 +87,7 @@ $null = Assert-Book $bad 'Review'
 $scan = @(& ./tools/check-deployment.ps1 -ProjectRoot $root -Summary -SharedActive -VersionStatus Current)
 if ($scan[-1].ProgressTemplate.Status -ne 'Match' -or $scan[-1].ProgressDifferences -ne 1 -or $scan[-1].ProgressUnverified -ne 1 -or
     $scan[0].ProgressWorkbooks.Count -ne 3 -or !$scan[0].NeedsReview) { throw ($scan | ConvertTo-Json -Depth 8) }
+. ./tools/playbook-io.ps1
 . ./tools/progress-audit.ps1
 $blocked = Get-DeclaredTrackers $root '<!-- playbook-progress: old.xlsx -->' $true
 if ($blocked.Reason -ne 'SyncedEntryOnly') { throw 'Synced entry traversal' }
@@ -173,8 +174,9 @@ $null = Assert-Book $sharedBook Match
 $oldCloudRoot = $env:OneDrive
 try {
     $env:OneDrive = $root
+    if ((Get-BookPathKind $fresh) -ne 'Synced') { throw 'Sync fixture is not active' }
     $auto = Get-TrackerAudit $root 'new tracker.xlsx'
-    if ($auto.Reason -ne 'SyncedEntryOnly') { throw 'Local project followed nested sync path' }
+    if ($auto.Reason -ne 'SyncedEntryOnly') { throw "Unexpected sync result $($auto.Reason)" }
     if ((& $check -Path $fresh).Reason -ne 'NotPinned') { throw 'Explicit sync path without pin' }
 } finally { $env:OneDrive = $oldCloudRoot }
 if ((Get-DeclaredTrackers $root '<!-- playbook-sheet: invalid -->' $false).Reason -ne 'InvalidProfile') { throw 'Malformed profile accepted' }
