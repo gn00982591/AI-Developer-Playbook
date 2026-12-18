@@ -335,3 +335,49 @@ if ((@(& $tool -Check)[0]).Pending) { throw 'Follow-up checkpoint left pending' 
 $blocked = $false
 try { & "$checkout/tools/update-playbook.ps1" } catch { $blocked = $_.Exception.Message -like 'Expected clean*' }
 if (!$blocked) { throw 'Dirty checkout not blocked' }
+
+# Simulate unpinned cloud ancestors. Only the verified cloud directory is
+# traversable, never the unpinned endpoint itself or an offline parent.
+& {
+    . "$checkout/tools/playbook-io.ps1"
+    function Test-BookCloudTag([string]$Path) { return $Path -eq 'verified' }
+    $parent = [pscustomobject]@{Attributes=0x430;LinkType=$null;FullName='verified';PSIsContainer=$true}
+    if ((Get-BookReparseKind $parent $true) -ne 'Synced') { throw 'Cloud intermediary blocked' }
+    if ((Get-BookReparseKind $parent $false) -ne 'Blocked') { throw 'Unpinned cloud endpoint allowed' }
+    $parent.Attributes = 0x410
+    if ((Get-BookReparseKind $parent $true) -ne 'Synced') { throw 'Unpinned cloud parent blocked' }
+    $parent.FullName = 'unknown'
+    if ((Get-BookReparseKind $parent $true) -ne 'Blocked') { throw 'Unknown tag allowed' }
+    $parent.FullName = 'verified'
+    foreach ($flags in 0x1410,0x40410,0x400410) {
+        $parent.Attributes = $flags
+        if ((Get-BookReparseKind $parent $true) -ne 'Blocked') { throw 'Cloud recall allowed' }
+    }
+    $parent.Attributes = 0x80410
+    if ((Get-BookReparseKind $parent $false) -ne 'Synced') { throw 'Pinned endpoint blocked' }
+    $parent.LinkType = 'SymbolicLink'
+    if ((Get-BookReparseKind $parent $true) -ne 'Blocked') { throw 'Link accepted as cloud folder' }
+}
+$cases = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+$real = Join-Path $cases 'real'
+foreach ($sub in 'real/.git','real/.agents/skills','real/.claude','templates','other/.claude','other/.agents/skills') {
+    [void][IO.Directory]::CreateDirectory((Join-Path $cases $sub))
+}
+[IO.File]::WriteAllText("$cases/templates/AGENTS.md",'ordinary project')
+$null = New-Item -ItemType Junction -Path "$real/.claude/skills" -Target "$real/.agents/skills"
+foreach ($copyName in '.maintenance','upstream') {
+    $copy = Join-Path $cases $copyName
+    foreach ($sub in 'templates','agents','tools','.git') { [void][IO.Directory]::CreateDirectory("$copy/$sub") }
+    foreach ($fileName in 'templates/AGENTS.md','agents/core.md','tools/apply-preset.ps1') { [IO.File]::WriteAllText("$copy/$fileName",'marker') }
+}
+$inventory = @(& $scan -ProjectRoot $cases -SharedActive -Summary -VersionStatus Current)
+$counts = $inventory[-1]
+if ($counts.Projects -ne 2 -or $counts.Ignored -ne 3 -or $counts.Skipped -or $counts.ScanCoverage -ne 'Complete' -or
+    $counts.IgnoredItems.Reason -notcontains 'InternalSkillJunction' -or $inventory.Project -notcontains $real) {
+    throw "Unexpected project discovery: $($counts | ConvertTo-Json -Depth 4)"
+}
+$direct = @(& $scan -ProjectRoot "$copy/templates" -Summary)
+if ($direct[-1].Projects -or $direct[-1].Ignored -ne 1) { throw 'Explicit Playbook template was counted' }
+$null = New-Item -ItemType Junction -Path "$cases/other/.claude/skills" -Target "$real/.agents/skills"
+$unsafe = @(& $scan -ProjectRoot $cases -Summary)
+if ($unsafe[-1].Skipped -ne 1 -or $unsafe[-1].ScanCoverage -ne 'Partial') { throw 'Cross-project alias ignored' }
