@@ -347,15 +347,7 @@ function Get-DeclaredTrackers([string]$Root,[string]$Text,[bool]$EntryOnly) {
     foreach ($line in ($Text -split '\r?\n')) {
         if ($line -notmatch '^\s*<!--\s*playbook-sheet:') { continue }
         try {
-            if ($line -notmatch '^\s*<!--\s*playbook-sheet:\s*(\{.*\})\s*-->\s*
-        if ($EntryOnly) { [pscustomobject]@{File=$file;Status='Review';Reason='SyncedEntryOnly';Sheets=@()} }
-        else {
-            $policy = @($profiles | Where-Object { $_.File.Replace('\','/') -eq $file })
-            Get-TrackerAudit $Root $file -Profiles $policy
-        }
-    }
-}
-) { throw 'InvalidProfile' }
+            if ($line -notmatch '^\s*<!--\s*playbook-sheet:\s*(\{.*\})\s*-->\s*$') { throw 'InvalidProfile' }
             $item = ConvertFrom-Json -InputObject $Matches[1] -ErrorAction Stop
             if (!$item.File -or $item.File -isnot [string]) { throw 'InvalidProfile' }
             $null = Get-TrackerPolicy $item
@@ -365,6 +357,9 @@ function Get-DeclaredTrackers([string]$Root,[string]$Text,[bool]$EntryOnly) {
     }
     foreach ($file in $files | ForEach-Object { $_.Replace('\','/') } | Sort-Object -Unique) {
         if ($EntryOnly) { [pscustomobject]@{File=$file;Status='Review';Reason='SyncedEntryOnly';Sheets=@()} }
-        else { Get-TrackerAudit $Root $file }
+        else {
+            $policy = @($profiles | Where-Object { $_.File.Replace('\','/') -eq $file })
+            Get-TrackerAudit $Root $file -Profiles $policy
+        }
     }
 }

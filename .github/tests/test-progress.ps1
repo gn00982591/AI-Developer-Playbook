@@ -91,3 +91,68 @@ if ($scan[-1].ProgressTemplate.Status -ne 'Match' -or $scan[-1].ProgressDifferen
 $blocked = Get-DeclaredTrackers $root '<!-- playbook-progress: old.xlsx -->' $true
 if ($blocked.Reason -ne 'SyncedEntryOnly') { throw 'Synced entry traversal' }
 'Progress audit passed'
+
+# Mixed coverage must not produce a false Match.
+$mix = Join-Path $root 'mixed.xlsx'
+Copy-Item $multi $mix
+Set-FixturePart $mix 'xl/worksheets/sheet2.xml' { param($s) $s.Replace('>Status<','>Phase<') }
+$unresolved = Assert-Book $mix Review
+if ($unresolved.ExpectedSheets -ne 2 -or $unresolved.CheckedSheets -ne 1 -or $unresolved.PendingSheets -ne 1 -or
+    $unresolved.Reason -ne 'MissingHeader') { throw ($unresolved | ConvertTo-Json -Depth 6) }
+if ($new.SkippedCount -ne 1 -or $new.SkippedSheets[0].Reason -ne 'Instructions') { throw 'Skipped sheets not accounted for' }
+$late = Join-Path $root 'late.xlsx'
+Copy-Item $fresh $late
+Set-FixturePart $late $one {
+    param($s)
+    $s.Replace('狀態','Old').Replace('J3:J1048576','J4:J1048576').Replace('J3="','J4="') -replace '<x:c r="J3" [^>]*/>','<x:c r="J3" t="str"><x:v>Status</x:v></x:c>'
+}
+$third = Assert-Book $late Match
+if ($third.Sheets[0].ExpectedRange -ne 'J4:J1048576') { throw 'Third row header' }
+$custom = Join-Path $root 'custom.xlsx'
+Copy-Item $late $custom
+Set-FixturePart $custom $one { param($s) $s.Replace('>Status<','>Phase<').Replace('J4="Done"','( "Done" = $J4 )') }
+Set-FixturePart $custom 'xl/styles.xml' { param($s) $s.Replace('FF808080','FF123456') }
+$null = Assert-Book $custom Review
+$profile = '{"File":"custom.xlsx","Sheet":"專案進度","Cell":"J3","Header":"Phase","Approval":"Approved template 1","Colors":{"Done":"548235","Failed":"C00000","In-processing":"BF8F00","cancel":"123456"}}'
+$customReport = & $check -Path $custom -SheetProfile (ConvertFrom-Json $profile)
+if ($customReport.Status -ne 'ApprovedCustom') { throw ($customReport | ConvertTo-Json -Depth 6) }
+$mismatch = & $check -Path $custom -SheetProfile (ConvertFrom-Json $profile.Replace('123456','999999'))
+if ($mismatch.Status -ne 'Different') { throw 'Approved custom color drift missed' }
+$missingSheet = & $check -Path $fresh -SheetProfile (ConvertFrom-Json $profile.Replace('專案進度','absent'))
+if ($missingSheet.Reason -ne 'MissingConfiguredSheet') { throw 'Missing declared sheet' }
+$themeFile = Join-Path $root 'theme.xlsx'
+Copy-Item $fresh $themeFile
+Set-FixturePart $themeFile 'xl/styles.xml' { param($s) $s.Replace('rgb="FF808080"','theme="4"') }
+Set-FixturePart $themeFile 'xl/theme/theme1.xml' { param($s) $s -replace '<a:accent1>.*?</a:accent1>','<a:accent1><a:srgbClr val="808080"/></a:accent1>' }
+$null = Assert-Book $themeFile Match
+Set-FixturePart $themeFile 'xl/styles.xml' { param($s) $s.Replace('theme="4"','theme="4" tint="0.5"') }
+$null = Assert-Book $themeFile Review
+$handle = [IO.File]::Open($fresh,'Open','Read','None')
+try {
+    $locked = & $check -Path $fresh
+    if ($locked.Reason -ne 'Locked') { throw ($locked | ConvertTo-Json -Depth 4) }
+} finally { $handle.Dispose() }
+if ((& $check -Path "$root/absent.xlsx").Reason -ne 'Missing') { throw 'Missing file' }
+if ((Get-TrackerFailure ([Management.Automation.ErrorRecord]::new([UnauthorizedAccessException]::new(),'test','PermissionDenied',$null))) -ne 'AccessDenied') { throw 'Permission diagnosis' }
+$fake = [pscustomobject]@{LinkType=$null;Attributes=0;FullName='fake'}
+if ((Get-TrackerAccess $fake Synced $true) -ne 'NotPinned') { throw 'Unpinned allowed' }
+$fake.Attributes=0x80000
+if ((Get-TrackerAccess $fake Synced $false) -ne 'SyncedEntryOnly' -or (Get-TrackerAccess $fake Synced $true) -ne 'Allowed') { throw 'Automatic sync traversal' }
+foreach ($flags in 0x81000,0xC0000,0x480000,0x180000) {
+    $fake.Attributes=$flags
+    if ((Get-TrackerAccess $fake Synced $true) -eq 'Allowed') { throw 'Cloud recall allowed' }
+}
+$fake.LinkType='SymbolicLink'; $fake.Attributes=0x80000
+if ((Get-TrackerAccess $fake Synced $true) -eq 'Allowed') { throw 'Link followed' }
+$targetDir = Join-Path $root 'linked'
+$null = New-Item -ItemType Junction -Path $targetDir -Target (Split-Path $source)
+if ((& $check -Path "$targetDir/project-progress.xlsx").Reason -ne 'UnsafePath') { throw 'Junction traversal' }
+$clean = Join-Path $root 'clean'
+[void][IO.Directory]::CreateDirectory($clean)
+Copy-Item $custom $clean
+[IO.File]::WriteAllText("$clean/AGENTS.md","<!-- playbook-sheet: $profile -->")
+[IO.File]::WriteAllText("$root/AGENTS.md","<!-- playbook-progress: bad.xlsx -->`n<!-- playbook-progress: mixed.xlsx -->")
+$batch = @(& ./tools/check-deployment.ps1 -ProjectRoot $root -Summary -SharedActive -VersionStatus Current)
+if ($batch[-1].ProgressApproved -ne 1 -or $batch[-1].ProgressUnverified -ne 2 -or $batch[-1].ProgressSheets.Pending -ne 1 -or
+    'ApprovedCustom' -notin $batch.ProgressStatus) { throw ($batch | ConvertTo-Json -Depth 9) }
+'Advanced progress audit passed'
