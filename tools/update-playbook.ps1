@@ -35,7 +35,7 @@ function Invoke-BookGit {
 }
 
 $homeDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
-$required = @('templates/AGENTS.md','agents/update-playbook.md','agents/weekly-report.md','agents/project-progress.md','tools/install-shared.ps1','tools/update-playbook.ps1','tools/register-shared.ps1','tools/check-deployment.ps1','tools/legacy/global-v1.md','tools/playbook-io.ps1','tools/install-project.ps1','tools/legacy/project-v0.78.md','tools/legacy/update-v0.81.md','tools/legacy/update-v1.md')
+$required = @('templates/AGENTS.md','agents/update-playbook.md','agents/weekly-report.md','agents/project-progress.md','tools/install-shared.ps1','tools/update-playbook.ps1','tools/register-shared.ps1','tools/check-deployment.ps1','tools/progress-audit.ps1','tools/legacy/global-v1.md','tools/playbook-io.ps1','tools/install-project.ps1','tools/legacy/project-v0.78.md','tools/legacy/update-v0.81.md','tools/legacy/update-v1.md')
 $stage = 'Preflight'
 $before = $null
 $target = $null
@@ -277,7 +277,7 @@ try {
         try {
             $logs = Join-Path $base 'logs'
             [void][IO.Directory]::CreateDirectory($logs)
-            $json = ConvertTo-Json -InputObject $log -Depth 8
+            $json = ConvertTo-Json -InputObject $log -Depth 12
             Save-BookText (Join-Path $logs "$([guid]::NewGuid()).json") $json -NewOnly
             Save-BookText (Join-Path $logs 'last-update.json') $json
         } catch { Write-Warning "Could not persist history: $_" }

@@ -17,46 +17,6 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Prepare public template for review
-        if: github.event_name == 'push'
-        run: |
-          python3 - <<'PY'
-          import zipfile, io, base64, hashlib, re
-          from pathlib import Path
-          src = Path('templates/project-progress.xlsx').read_bytes()
-          assert hashlib.sha1(b'blob %d\0'%len(src)+src).hexdigest()=='99004eb3c76931a89d1f70b21a45907de842ef6a'
-          colors = ['548235','C00000','BF8F00','808080']
-          states = ['Done','Failed','In-processing','cancel']
-          styles = '<x:dxfs count="4">' + ''.join(f'<x:dxf><x:font><x:color rgb="FF{c}"/></x:font></x:dxf>' for c in colors) + '</x:dxfs>'
-          scope = 'J3:J1048576'
-          cf = f'<x:conditionalFormatting sqref="{scope}">' + ''.join(f'<x:cfRule type="expression" priority="{i+1}" dxfId="{i}"><x:formula>J3="{v}"</x:formula></x:cfRule>' for i,v in enumerate(states)) + '</x:conditionalFormatting>'
-          guide = {9:'實際完成日依證據登錄。cancel 記實際取消日並於 K 註明原因，未核實留白待確認。取消不算交付，計畫日或更新日不可代填。',
-          10:'Done 完成（綠 #548235）、Failed 處理失敗（紅 #C00000）、In-processing 處理中（金黃 #BF8F00）、cancel 取消（灰 #808080）。空白代表待處理，不輸入待處理文字。',
-          14:'複製工作表或全檔，保留 B:K 與欄寬。新增列延伸表格、篩選、框線和日期格式。J3:J1048576 下拉與四種字色已預設，僅貼值，重開核對範圍與狀態。',
-          16:'人名、正式名稱與 Done、Failed、In-processing、cancel 沿用原文及大小寫。'}
-          out = io.BytesIO()
-          with zipfile.ZipFile(io.BytesIO(src)) as z, zipfile.ZipFile(out,'w') as dst:
-              for item in z.infolist():
-                  n=item.filename
-                  data=z.read(n)
-                  if n=='xl/styles.xml':
-                      data=data.replace(b'</x:styleSheet>',styles.encode()+b'</x:styleSheet>')
-                  if n=='xl/worksheets/sheet1.xml':
-                      data=data.replace(b'<x:dataValidations ',cf.encode()+b'<x:dataValidations ').replace(b'sqref="J3:J30"',b'showDropDown="0" showErrorMessage="1" errorStyle="stop" sqref="J3:J1048576"').replace(b'In-processing"',b'In-processing,cancel"')
-                  if n=='xl/worksheets/sheet2.xml':
-                      s=data.decode()
-                      for i,t in guide.items():
-                          s,k=re.subn(f'(<x:c r="C{i}" [^>]*><x:v>).*?(</x:v>)',lambda m:m[1]+t+m[2],s)
-                          assert k==1
-                          if i!=16:
-                              s=re.sub(f'(<x:row r="{i}" ht=")[^"]+',lambda m:m[1]+'90',s)
-                      data=s.encode()
-                  dst.writestr(item,data)
-          raw=out.getvalue()
-          print('FILEHASH='+hashlib.sha1(b'blob %d\0'%len(raw)+raw).hexdigest())
-          s=base64.b64encode(raw).decode()
-          for i in range(0,len(s),500): print('FILEPART='+s[i:i+500]+';')
-          PY
       - name: Exercise skipped pushes, retries, offline packages and direct stages
         run: python3 -m unittest discover -s .github/tests -p 'test_*.py' -v
       - name: Check push boundaries against GitHub branch activity
@@ -110,10 +70,12 @@ jobs:
         shell: powershell
         run: |
           ./.github/tests/test-snapshot.ps1
+          ./.github/tests/test-progress.ps1
           ./.github/tests/test-shared.ps1
       - name: Verify using pwsh
         if: matrix.shell == 'pwsh'
         shell: pwsh
         run: |
           ./.github/tests/test-snapshot.ps1
+          ./.github/tests/test-progress.ps1
           ./.github/tests/test-shared.ps1
