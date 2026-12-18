@@ -189,12 +189,5 @@ Snapshot 需要更新時才同步 `.ai-rules/`；同一任務切換 Stage 不重
 <!-- ai-developer-playbook:update-playbook -->
 ## 更新 Playbook
 
-使用者下達「更新 Playbook」時執行以下流程。詢問用法時只需說明。
-
-1. 遵循本次指定的版本與範圍。預設更新已設定的本機共用安裝，沒有共用設定時僅處理目前專案未鎖版的 `.agents/AI-Developer-Playbook/`。保留指定來源、版本、Preset、自訂規則與 Snapshot。目標不明時先詢問。
-2. 確認 Git、儲存庫根目錄、origin 指向 github.com/gn00982591/AI-Developer-Playbook、分支、HEAD、版本和工作目錄。從 GitHub Releases 找最新正式版，核對遠端標籤與實際提交。來源異常、無正式版或無法核實時停止並回報。
-3. 已在目標提交時直接驗證。否則只在乾淨且可快轉的正常追蹤分支取得並核實標籤後，以 git merge --ff-only 快轉至該提交。遇本機修改、分歧、超前或權限問題時保留現況，說明阻礙。不可重設或降版。
-4. 核對 HEAD、工作目錄及 templates/AGENTS.md，依前後提交差異讀取異動規則，確認移除或改名的影響。回報前後版本、提交、Release 連結與驗證結果。
-5. 即使共用版本已是最新，也要唯讀檢查專案規則。優先使用本機指定的專案根目錄，未指定時從目前工作區辨識專案。若無法確認範圍，列出已檢查範圍並詢問缺少的根目錄，不掃描整台電腦，跳過 .ai-output/。依各專案 AGENTS.md 與實際載入順序，比對生效規則與正式版對應內容，包含指定版本、.ai-rules/ Snapshot 和自訂覆寫。優先檢查本次異動及週報格式，已是最新版時仍檢查既有差異。
-6. 分開回報共用版本驗證與各專案檢查結果。列出掃描範圍、規則來源、檔案差異、週報格式是否生效及判斷依據。無法驗證時標示待確認。對未生效項目列出衝突、建議同步檔案及可直接使用的同步與驗證提示詞。未另獲授權不得修改專案設定或 Snapshot。
+收到「更新 Playbook」或「檢查 Playbook」時，優先讀取已設定共用 Playbook 的 `agents/update-playbook.md`，否則讀取本專案 `.agents/AI-Developer-Playbook/agents/update-playbook.md`。此維護入口不從 Snapshot 載入。僅檢查時不可修改檔案。
 <!-- /ai-developer-playbook:update-playbook -->

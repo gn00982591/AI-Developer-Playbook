@@ -1,6 +1,8 @@
 name: Verify Playbook workflows
 
 on:
+  push:
+    branches: [feat/shared-playbook-deployment]
   pull_request:
     branches: [main]
 
@@ -61,7 +63,11 @@ jobs:
           persist-credentials: false
       - name: Windows PowerShell 5.1
         shell: powershell
-        run: ./.github/tests/test-snapshot.ps1
+        run: |
+          ./.github/tests/test-snapshot.ps1
+          ./.github/tests/test-shared.ps1
       - name: PowerShell 7
         shell: pwsh
-        run: ./.github/tests/test-snapshot.ps1
+        run: |
+          ./.github/tests/test-snapshot.ps1
+          ./.github/tests/test-shared.ps1

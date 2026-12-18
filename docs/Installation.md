@@ -1,4 +1,15 @@
 # Installation
+## Windows 共用安裝
+
+從包含本功能的正式 Release 解壓後，在其根目錄執行以下命令。請將範例路徑換成實際專案父目錄。
+
+```powershell
+& .\tools\install-shared.ps1 -ProjectRoot 'D:\Projects','E:\Work'
+```
+
+安裝至目前使用者 LocalApplicationData 下的 AI-Developer-Playbook/repository。以 GitHub 最新正式標籤建立 playbook-release 分支。重跑可重新指定掃描範圍，未指定沿用同層 project-roots.json，無設定時使用目前工作區。Codex 使用 CODEX_HOME 或預設 ~/.codex，安裝器備份既有 AGENTS.md，只維護 playbook-shared 標記區塊。既有手寫規則有衝突時請先整合。重新開啟對話後說「更新 Playbook」或唯讀的「檢查 Playbook」。
+
+專案獨立安裝仍可按下方流程操作。v0.81 原始更新區塊在重跑專案安裝時轉為中央引用，自訂內容保留。共用更新不覆寫專案。檢查報告的 Missing 表示該層沒有檔案，Different 表示內容不同，實際採用來源須依 [中央更新規則](../agents/update-playbook.md) 核對。
 
 本文件只負責 **AI Developer Playbook 的安裝與導入**。
 

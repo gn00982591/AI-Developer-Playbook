@@ -55,6 +55,24 @@ if (-not (Test-Path -LiteralPath $ProjectAgents)) {
     }
 
     $Workflows = @('update-playbook', 'security-workflow', 'code-comments', 'document-maintenance', 'project-progress', 'project-setup', 'main-specs') + $ReportWorkflows
+    # Upgrade only the unmodified v0.81 block, preserving custom instructions.
+    $Pattern = '(?s)<!-- ai-developer-playbook:update-playbook -->.*?<!-- /ai-developer-playbook:update-playbook -->'
+    $Blocks = [regex]::Matches($ExistingRules, $Pattern)
+    if ($Blocks.Count -eq 1) {
+        $Old = $Blocks[0].Value
+        $New = [regex]::Match($TemplateRules, $Pattern).Value
+        $Normalized = $Old.Replace("`r", '')
+        if ($Normalized -cne $New.Replace("`r", '')) {
+            $Legacy = Join-Path $PlaybookPath 'tools/legacy/update-v0.81.md'
+            if ($New -and (Test-Path -LiteralPath $Legacy) -and
+                $Normalized -ceq [IO.File]::ReadAllText($Legacy).Replace("`r", '').Trim()) {
+                $ExistingRules = $ExistingRules.Replace($Old, ($New -replace '\r?\n', $Newline))
+                [IO.File]::WriteAllText($ProjectAgents, $ExistingRules, $Encoding)
+            } else { Write-Warning 'Custom update entry retained. Review manually.' }
+        }
+    } elseif ($ExistingRules.Contains('ai-developer-playbook:update-playbook')) {
+        throw 'Duplicate or incomplete update entry. Review manually.'
+    }
     $Entries = foreach ($Workflow in $Workflows) {
         # Older templates and documented manual entries already load this rule.
         if ($Workflow -eq 'project-progress' -and
