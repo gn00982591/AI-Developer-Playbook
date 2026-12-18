@@ -54,6 +54,22 @@ function Save-Roots {
 function Get-Registration {
     & (Join-Path $PSScriptRoot 'register-shared.ps1') -CodexHome $homeDir -Repository $repo -Inspect
 }
+$legacyStatus = Get-LegacyStatus
+if ($DryRun) {
+    if ($Configure -or $Check) { throw 'DryRun previews installation or update only' }
+    $entry = Get-Registration
+    $installed = Test-Path -LiteralPath "$repo/.git"
+    $local = if ($installed) { Invoke-BookGit rev-parse HEAD } else { 'NotInstalled' }
+    $dirty = $installed -and [bool](Invoke-BookGit status --porcelain --untracked-files=all)
+    if (!$paths.Count -and (Test-Path -LiteralPath $roots)) {
+        $paths = @(foreach ($p in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($roots)))) { [string]$p })
+    }
+    [pscustomobject]@{DryRun=$true; LocalHead=$local; Dirty=$dirty; CurrentEntry=$entry.Current; MigrateGlobal=$entry.Migrating; ImportRoots=$import; Scope=$paths; Legacy=$legacyStatus; Candidate=(Split-Path $PSScriptRoot -Parent)}
+    & "$PSScriptRoot/check-deployment.ps1" -ProjectRoot $paths -SharedActive -Summary
+    return
+}
+$log.Legacy = $legacyStatus
+if ($legacyStatus.LegacySchedule -eq 'ReviewEnabled') { Write-Warning 'Review legacy updater schedule. No task has been changed.' }
 try {
     if ($Configure) {
         if (!(Test-Path -LiteralPath "$repo/.git")) { throw 'Install first' }
@@ -102,7 +118,7 @@ try {
             try { if (![IO.File]::ReadAllText((Join-Path $repo $file)).Trim()) { $file } } catch { $file }
         })
         [pscustomobject]@{
-            Head=$before; LocalVersion=(Invoke-BookGit describe --tags --always); Latest=$tag; ReleaseCommit=$target
+            Legacy=$legacyStatus; Head=$before; LocalVersion=(Invoke-BookGit describe --tags --always); Latest=$tag; ReleaseCommit=$target
             Current=($before -eq $target); RemoteError=$remoteError; Branch=$branch; Origin=$url; ValidCheckout=$valid
             Dirty=$dirty; GlobalEntry=[bool]$entry.Current; EntryError=$entryError; Missing=$missing
         }
@@ -129,7 +145,7 @@ try {
     Invoke-BookGit diff --name-status $before $target
     $stage = 'Register'
     & (Join-Path $repo 'tools/register-shared.ps1') -CodexHome $homeDir
-    if ($Install) { Save-Roots }
+    if ($Install -or $import.Count) { Save-Roots }
     $stage = 'Audit'
     $result = @(& (Join-Path $repo 'tools/check-deployment.ps1') -Summary -SharedActive -ProjectRoot $paths)
     $log.After = Invoke-BookGit rev-parse HEAD

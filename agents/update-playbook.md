@@ -21,3 +21,9 @@
 - 「設定 Playbook 專案目錄」使用共用 tools/update-playbook.ps1 -Configure -ProjectRoot 路徑陣列，保留未要求移除的既有根目錄。舊全域規則若列出專案根目錄，首次安裝或遷移時將其帶入 -ProjectRoot。
 - 「修復 Playbook」先執行 -Check，僅修復入口時用 tools/register-shared.ps1 -CodexHome 實際設定目錄。保留使用者設定，遇衝突先呈現差異，不自行重設 Git。
 - 「切換為共用 Playbook」只對指定專案執行共用 tools/install-project.ps1 -UseShared -ProjectPath 專案路徑。重讀專案入口及 Snapshot，核對來源。自訂內容衝突時停止，列出需要合併的條文。
+
+### 舊版共用入口與跨工作區
+
+- 升級預演執行候選版 tools/install-shared.ps1 -DryRun。專案入口另以 tools/install-project.ps1 -MigrateEntry -DryRun -ProjectPath 指定路徑預演。不得將預演當成修改授權。
+- 既有 shared-playbook:v1 或 v2 保留專案本文及外部模組優先順序。勿以 -UseShared 取代自訂專案。管理與開發工作區分列，舊目錄、歷史提交及入口對固定版本的說明不等於鎖版。遇其他版本指示仍須讀取上下文。
+- 專案週報例外僅適用明確指定的交付類型。一般週報、專案自訂簡報及完整範本分開驗證。依管理區塊核對相對模組與 Skills 的 SKILL.md、artifact-template.json、reference；缺少時列出來源與處理人，不得以共用模組冒充。同步專案僅核對明確指定且可用的本機入口，不強制下載。

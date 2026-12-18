@@ -11,6 +11,21 @@
 
 專案獨立安裝仍可按下方流程操作。v0.81 原始更新區塊在重跑專案安裝時轉為中央引用，自訂內容保留。共用更新不覆寫專案。檢查報告的 Missing 表示該層沒有檔案，Different 表示內容不同，實際採用來源須依 [中央更新規則](../agents/update-playbook.md) 核對。
 
+### 遷移前先預演
+
+在候選版本的根目錄執行下列預演。共用預演使用目前檔案作為候選基準，列出本機 HEAD、入口變動、舊工具、排程狀態及掃描結果，不連線取得正式版、不執行快轉、不寫設定或紀錄。是否可以快轉仍須以正式更新前的版本檢查為準。
+
+```powershell
+& .\tools\install-shared.ps1 -DryRun -ProjectRoot 'D:\Work','E:\Sync\SelectedProject'
+& .\tools\install-project.ps1 -MigrateEntry -DryRun -ProjectPath 'D:\Work\Example'
+```
+
+- 尚無 project-roots.json 時，辨識全域 AGENTS.md 的「本機指定的專案根目錄為 D:\Projects。」格式。首次安裝會合併傳入的目錄並去重。確定納入所有必要專案後才安裝。已有 JSON 使用 -Configure 明確維護，保留舊文字。
+- 舊 shared-playbook:v1 可繼續使用。僅在明確授權遷移指定專案後，第二條命令才可移除 -DryRun。備份後僅更新唯一完整的管理區塊，保留原來的相對路徑及例外，不取代專案本文。同步資料夾的備份也可能被同步，應先確認目的地。
+- 明確指定已釘選且可離線讀取的同步專案根目錄。僅在該層辨識專案並讀取必要的本地規則及引用，不巡覽子專案。連結、離線或須下載的入口應標記待確認。不要以整個同步磁碟為範圍。
+- Bridge 表示入口版本，Workspace 區分開發與管理。HistoricalReference 和 LegacyPath 是檢查線索。CustomRetained 保留專案自訂週報，仍要按任務判讀適用範圍。Dependencies 列出箭頭對應的相對模組及 artifact-template 系列 Skill。Present 僅代表檔案存在且有內容，不保證格式或權限完整。
+- LegacyRunner、LegacySchedule 只做偵測。ReviewEnabled 需核對既有排程，Unknown 表示無法查證。工具不會啟停或刪除排程。
+
 ### 共用安裝驗收與維護
 
 1. 新電腦先安裝 Git（需支援 git switch），使用 Windows PowerShell 5.1 或 PowerShell 7。選擇共用安裝後，不需要再執行下方獨立安裝。對沒有 AGENTS.md 的新專案，v2 全域入口會指向共用範本。請在新對話詢問「本專案週報及進度規則從哪裡載入？」確認實際路徑。
@@ -32,7 +47,7 @@
 
 ### 如何判讀與修復
 
-- Scope 是實際範圍。未設定根目錄、空結果、無法讀取或待確認會列為 Partial。目錄以 AGENTS.md、.git、.ai-rules 或獨立副本辨識。沒有這些標記的普通資料夾不列入統計。跳過 .ai-output、套件目錄和連結目錄。
+- Scope 是實際範圍。未設定根目錄、空結果、無法讀取或待確認會列為 Partial。目錄以 AGENTS.md、.git、.ai-rules 或獨立副本辨識。沒有這些標記的普通資料夾不列入統計。跳過 .ai-output、套件目錄及未明確指定的連結目錄。
 - Weekly 依標準入口與檔案內容判斷。Match 只表示與本機基準一致。自訂、鎖版、外部引用或上層覆寫要由 Agent 再確認。Snapshot 比對會還原正常的資安連結轉換，遞迴檢查 security。只有指定 Preset 時才檢查其應有模組是否缺少。
 - 更新或設定後查閱 repository 同層 logs/last-update.json 及各次 JSON。紀錄含本機路徑，請留在本機。失敗先查看 Stage、Before、Target、Error。Git 已快轉但入口更新失敗時，解決寫入或條文衝突後重新執行安裝命令，無須重設 Git。若工作樹不乾淨、來源不符或分歧，先保留現況交由維護者處理。
 - 入口遺失時，可從已核實的共用 repository 執行 tools/register-shared.ps1 -CodexHome 並指定 Codex 實際設定目錄。修復後另開對話重新檢查。
