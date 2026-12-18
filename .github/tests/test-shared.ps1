@@ -154,7 +154,20 @@ if (!$new.EndsWith($body) -or !$new.Contains('../sample.md') -or @(Get-ChildItem
 $beforePreview = (Get-FileHash $entry).Hash
 $logHash = (Get-FileHash "$shared/logs/last-update.json").Hash
 $preview = @(& $tool -DryRun -ProjectRoot $manage,$dev)
-if (!$preview[0].DryRun -or $preview[-1].Projects -ne 2 -or $preview[1].Bridge -ne 'v2' -or (Get-FileHash $entry).Hash -ne $beforePreview -or (Get-FileHash "$shared/logs/last-update.json").Hash -ne $logHash) { throw 'Unsafe preview' }
+if (!$preview[0].DryRun -or $preview[-1].Projects -ne 2) { throw 'Preview scope' }
+$previewProject = @($preview | Where-Object { $_.Project -eq $manage })
+if ($previewProject.Count -ne 1 -or $previewProject[0].Bridge -ne 'v2') { throw 'Missing migrated project' }
+if ((Get-FileHash $entry).Hash -ne $beforePreview -or (Get-FileHash "$shared/logs/last-update.json").Hash -ne $logHash) { throw 'Unsafe preview' }
+& {
+    $null = . $scan -ProjectRoot $manage -SharedActive
+    $node = [pscustomobject]@{Attributes=0x80410;LinkType=$null}
+    if (!(Test-LocalItem $node)) { throw 'Pinned local sync directory skipped' }
+    $node.Attributes = 0x481410
+    if (Test-LocalItem $node) { throw 'Offline directory accepted' }
+    $node.Attributes = 0x80410
+    $node.LinkType = 'Junction'
+    if (Test-LocalItem $node) { throw 'Linked directory accepted' }
+}
 function Invoke-RestMethod { throw 'Offline fixture' }
 $offline = @(& $tool -Check)
 if (!$offline[0].RemoteError -or $offline[-1].Projects -ne 3) { throw 'Offline inspection' }
