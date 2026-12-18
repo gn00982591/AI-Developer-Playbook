@@ -15,7 +15,7 @@ def write(name, edits):
             target.writestr(key, data)
 
 
-def dense(rows):
+def dense(rows, wide=False):
     # Keep real header, formats and validation. Include an invalid last value to
     # prove the reader visited all rows instead of trusting the dimension.
     header = parts[sheet].split(b'<x:row r="3"')[0]
@@ -23,17 +23,19 @@ def dense(rows):
     xml = bytearray(header)
     for n in range(3, rows + 3):
         value = "Invalid" if n == rows + 2 else "Done"
+        middle = ''.join(f'<x:c r="{col}{n}"><x:v>{n}</x:v></x:c>' for col in 'EFGHI') if wide else ''
         xml.extend((f'<x:row r="{n}"><x:c r="B{n}"><x:v>{n}</x:v></x:c>'
                     f'<x:c r="D{n}" t="str"><x:v>Item {n}</x:v></x:c>'
-                    f'<x:c r="J{n}" t="str"><x:v>{value}</x:v></x:c></x:row>').encode())
+                    f'{middle}<x:c r="J{n}" t="str"><x:v>{value}</x:v></x:c></x:row>').encode())
     xml.extend(tail)
     assert len(xml) < 32 * 1024**2
-    write(str(rows), {sheet: bytes(xml)})
+    write("wide" if wide else str(rows), {sheet: bytes(xml)})
 
 
 for count in (10000, 50000, 100000):
     dense(count)
 
+dense(50000, wide=True)
 mib = 1024**2
 for delta in (0, 1):
     size = 32 * mib + delta
@@ -44,3 +46,14 @@ for delta in (0, 1):
 # Oversized physical file must fail before attempting to parse a package.
 with (root / "oversize.xlsx").open("xb") as output:
     output.truncate(64 * mib + 1)
+# Include ZIP headers in the physical limit. Use stored entries for predictable size.
+def stored(padding):
+    path = root / "physical.xlsx"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as output:
+        for key, data in parts.items():
+            output.writestr(key, data)
+        output.writestr("padding.bin", bytes(padding))
+    return path.stat().st_size
+
+
+assert stored(64 * mib - stored(0)) == 64 * mib

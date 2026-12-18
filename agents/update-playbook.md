@@ -45,3 +45,5 @@
 每次更新、已是最新版或只檢查時，列出 ProgressTemplate 與各專案 ProgressStatus、ProgressWorkbooks。以共用「進度表狀態與驗收」為基準，列明檔案、受影響工作表、實際及預期範圍、Issues 和處置建議。ProgressDifferences 與 ProgressUnverified 分別統計差異及未核實的工作簿，不併入週報差異。NotDeclared 表示未辨識登記。更新版本成功不等於所有進度表符合規則。
 
 對照專案明定的格式與例外。缺少、外部或無法安全讀取者標待確認，提供明確主檔路徑後依[唯讀檢查說明](../docs/Installation.md#進度表唯讀檢查)處理。不得在更新時建立、覆寫、修復或另存使用者的 Excel。
+
+先看各工作簿的 Sheets、SkippedSheets 和 ProgressSheets 統計。核對 ApprovedCustom 的專案核准來源，不用共用預設值覆蓋已核准的例外。部分工作表未辨識、超限、鎖定或無權限時，保留其他表的差異，逐檔列原因與下一步。同步目錄自動掃描維持入口限定，單檔明確指定也須確認已釘選、無召回風險，無法核實則不讀取。

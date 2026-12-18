@@ -22,7 +22,9 @@ foreach ($size in 10000,50000,100000) {
     if ($result.Sheets[0].LastRow -ne $last -or $result.Sheets[0].InvalidStatusCount -ne 1 -or
         "StatusValue:J$last" -notin $result.Sheets[0].Issues) { throw 'Tail status missed' }
 }
-foreach ($name in 'xml0','expanded0','entries0') { $null = Measure-TrackerCase $name Match '' }
+$wide = Measure-TrackerCase wide Different ''
+if ($wide.Sheets[0].InvalidStatusCount -ne 1 -or 'StatusValue:J50002' -notin $wide.Sheets[0].Issues) { throw 'Wide row missed' }
+foreach ($name in 'physical','xml0','expanded0','entries0') { $null = Measure-TrackerCase $name Match '' }
 $null = Measure-TrackerCase xml1 Review XmlLimit
 $null = Measure-TrackerCase expanded1 Review ExpandedLimit
 $null = Measure-TrackerCase entries1 Review EntryLimit

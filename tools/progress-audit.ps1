@@ -107,7 +107,8 @@ function Test-TrackerFormula($Rule,$Start,$Value) {
 
 function Get-TrackerPolicy($Policy) {
     if (!$Policy) { return $trackerColors }
-    if (!$Policy.Approval -or !$Policy.Sheet -or $Policy.Cell -cnotmatch '^[A-Z]{1,3}[1-9]\d{0,6}$' -or
+    if ($Policy.Approval -isnot [string] -or !$Policy.Approval.Trim() -or
+        $Policy.Sheet -isnot [string] -or !$Policy.Sheet.Trim() -or $Policy.Cell -cnotmatch '^[A-Z]{1,3}[1-9]\d{0,6}$' -or
         !$Policy.Header -or $Policy.Header -isnot [string]) { throw 'InvalidProfile' }
     if (!$Policy.PSObject.Properties['Colors']) { return $trackerColors }
     $colors = [ordered]@{}

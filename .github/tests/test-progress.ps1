@@ -156,3 +156,26 @@ $batch = @(& ./tools/check-deployment.ps1 -ProjectRoot $root -Summary -SharedAct
 if ($batch[-1].ProgressApproved -ne 1 -or $batch[-1].ProgressUnverified -ne 2 -or $batch[-1].ProgressSheets.Pending -ne 1 -or
     'ApprovedCustom' -notin $batch.ProgressStatus) { throw ($batch | ConvertTo-Json -Depth 9) }
 'Advanced progress audit passed'
+# Real shared-string headers and cells, and equivalent cellIs formula.
+$sharedBook = Join-Path $root 'strings.xlsx'
+Copy-Item $fresh $sharedBook
+Set-FixturePart $sharedBook 'xl/sharedStrings.xml' {
+    param($s)
+    '<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><si><t>Status</t></si><si><t>Done</t></si></sst>'
+}
+Set-FixturePart $sharedBook $one {
+    param($s)
+    $s = $s -replace '<x:c r="J2" [^>]*>.*?</x:c>','<x:c r="J2" t="s"><x:v>0</x:v></x:c>'
+    $s = $s -replace '<x:c r="J3" [^>]*/>','<x:c r="J3" t="s"><x:v>1</x:v></x:c>'
+    $s.Replace('type="expression" priority="1"','type="cellIs" operator="equal" priority="1"').Replace('J3="Done"','"Done"')
+}
+$null = Assert-Book $sharedBook Match
+$oldCloudRoot = $env:OneDrive
+try {
+    $env:OneDrive = $root
+    $auto = Get-TrackerAudit $root 'new tracker.xlsx'
+    if ($auto.Reason -ne 'SyncedEntryOnly') { throw 'Local project followed nested sync path' }
+    if ((& $check -Path $fresh).Reason -ne 'NotPinned') { throw 'Explicit sync path without pin' }
+} finally { $env:OneDrive = $oldCloudRoot }
+if ((Get-DeclaredTrackers $root '<!-- playbook-sheet: invalid -->' $false).Reason -ne 'InvalidProfile') { throw 'Malformed profile accepted' }
+'Profile, shared string and sync path regressions passed'
