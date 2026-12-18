@@ -1,12 +1,38 @@
 ﻿param (
     [Parameter(Mandatory = $true)]
-    [string]$ProjectPath
+    [string]$ProjectPath,
+    [switch]$UseShared
 )
 
 $ErrorActionPreference = 'Stop'
 $PlaybookPath = Split-Path -Parent $PSScriptRoot
 $ProjectRoot = (Resolve-Path -LiteralPath $ProjectPath).ProviderPath
 $ExpectedPlaybookPath = Join-Path $ProjectRoot '.agents/AI-Developer-Playbook'
+if ($UseShared) {
+    $shared = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AI-Developer-Playbook/repository'
+    if ($PlaybookPath -ne [IO.Path]::GetFullPath($shared)) { throw 'Run the shared installer from the installed repository' }
+    $codex = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+    $registration = & "$PSScriptRoot/register-shared.ps1" -CodexHome $codex -Inspect
+    if (!$registration.Current) { throw 'Repair shared registration first' }
+    $file = Join-Path $ProjectRoot 'AGENTS.md'
+    $managed = "<!-- playbook-project:shared:v2 -->`n使用全域共用 Playbook 的 templates/AGENTS.md，忽略本機獨立副本，保留 .ai-rules/ 優先順序。"
+    if (Test-Path -LiteralPath $file) {
+        $existing = [IO.File]::ReadAllText($file).Replace("`r",'').Trim()
+        if ($existing -ceq $managed) { return }
+        $standard = [IO.File]::ReadAllText("$PlaybookPath/templates/AGENTS.md").Replace("`r",'').Trim()
+        $pattern = '(?s)<!-- ai-developer-playbook:update-playbook -->.*?<!-- /ai-developer-playbook:update-playbook -->'
+        $currentBlock = [regex]::Match($standard,$pattern).Value
+        $known = @($standard)
+        foreach ($legacy in 'update-v0.81.md','update-v1.md') {
+            $known += $standard.Replace($currentBlock,[IO.File]::ReadAllText("$PSScriptRoot/legacy/$legacy").Replace("`r",'').Trim())
+        }
+        if ($existing -cnotin $known) { throw 'Custom project rules retained. Review before switching.' }
+        [IO.File]::Copy($file,"$file.$([guid]::NewGuid()).bak")
+    }
+    [IO.File]::WriteAllText($file,$managed)
+    if ([IO.File]::ReadAllText($file) -cne $managed) { throw 'Switch verification failed' }
+    return
+}
 if ((Resolve-Path -LiteralPath $ExpectedPlaybookPath).ProviderPath -ne $PlaybookPath) {
     throw 'Expected Playbook under the target project at .agents/AI-Developer-Playbook.'
 }
@@ -64,8 +90,12 @@ if (-not (Test-Path -LiteralPath $ProjectAgents)) {
         $Normalized = $Old.Replace("`r", '')
         if ($Normalized -cne $New.Replace("`r", '')) {
             $Legacy = Join-Path $PlaybookPath 'tools/legacy/update-v0.81.md'
-            if ($New -and (Test-Path -LiteralPath $Legacy) -and
-                $Normalized -ceq [IO.File]::ReadAllText($Legacy).Replace("`r", '').Trim()) {
+            $Prior = Join-Path $PlaybookPath 'tools/legacy/update-v1.md'
+            $Known = @(foreach ($Path in $Legacy,$Prior) {
+                if (Test-Path -LiteralPath $Path) { [IO.File]::ReadAllText($Path).Replace("`r",'').Trim() }
+            })
+            if ($New -and $Normalized -cin $Known) {
+                [IO.File]::Copy($ProjectAgents,"$ProjectAgents.$([guid]::NewGuid()).bak")
                 $ExistingRules = $ExistingRules.Replace($Old, ($New -replace '\r?\n', $Newline))
                 [IO.File]::WriteAllText($ProjectAgents, $ExistingRules, $Encoding)
             } else { Write-Warning 'Custom update entry retained. Review manually.' }

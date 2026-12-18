@@ -2,7 +2,15 @@
 
 個人的 AI 開發工作方法與規則母版。
 
-### 安裝
+### Windows 首次共用安裝
+
+在 Codex 貼上以下提示詞。第一次提供網址即可，請在已含共用安裝工具的正式版使用。
+
+> 請從 https://github.com/gn00982591/AI-Developer-Playbook 取得最新正式 Release，依 docs/Installation.md 安裝 Windows 共用 Playbook。確認我的專案父目錄，保留自訂規則，註冊全域入口並驗證版本和掃描範圍。若正式版尚無安裝工具請停止。
+
+安裝後重開對話，輸入「檢查 Playbook」。日常使用「更新 Playbook」。[共用安裝、修復與專案切換](docs/Installation.md)
+
+### 專案獨立安裝
 
 第一次導入 Playbook、建立 Project `AGENTS.md`、確認 `.ai-rules/` / PowerShell 定位：
 

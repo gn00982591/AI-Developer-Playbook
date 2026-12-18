@@ -11,6 +11,13 @@
 
 ### 執行與判讀
 
-- 共用安裝在 Windows 執行其 tools/update-playbook.ps1。它依正式版快轉、維護全域入口並列出檢查結果。其他安裝依上列流程操作。更新後重讀新版中央規則，勿遞迴執行更新。僅要求檢查時只執行 tools/check-deployment.ps1。
+- 共用安裝在 Windows 執行其 tools/update-playbook.ps1。它依正式版快轉、維護全域入口並列出檢查結果。其他安裝依上列流程操作。更新後重讀新版中央規則，勿遞迴執行更新。共用安裝僅檢查時執行 tools/update-playbook.ps1 -Check，獨立安裝唯讀執行第 2、4～6 步及 tools/check-deployment.ps1。
 - 共用安裝使用同層 project-roots.json 記錄的根目錄。檢查工具列出候選差異，並不解析自然語言。逐一讀取專案 AGENTS.md、Preset、Snapshot 和自訂引用，確認週報實際選用的檔案及格式。無入口、未涵蓋或來源不明時列為待確認。專案安裝與共用安裝並存時分開比對。
 - 全域入口不取代專案設定。既有專案只在使用者要求安裝或升級該專案時執行 install-project.ps1。單純更新共用版本不寫入專案。
+
+### 維護指令 v2
+
+- 「檢查 Playbook」及「檢查週報格式」只讀。先確認目前版本是否等於正式版。比對結果是相對本機基準，離線、未達正式版、入口衝突或來源不明時不得宣稱正式版已生效。核對實際專案及上層指示、指定來源及週報格式後分列已生效、未生效、自訂保留、不適用、待確認。對已知 Preset 逐專案執行 tools/check-deployment.ps1 -ProjectRoot 專案路徑 -Preset 名稱 -Summary，使用共用入口時加 -SharedActive。無法辨識 Preset 時說明缺檔檢查範圍。
+- 「設定 Playbook 專案目錄」使用共用 tools/update-playbook.ps1 -Configure -ProjectRoot 路徑陣列，保留未要求移除的既有根目錄。舊全域規則若列出專案根目錄，首次安裝或遷移時將其帶入 -ProjectRoot。
+- 「修復 Playbook」先執行 -Check，僅修復入口時用 tools/register-shared.ps1 -CodexHome 實際設定目錄。保留使用者設定，遇衝突先呈現差異，不自行重設 Git。
+- 「切換為共用 Playbook」只對指定專案執行共用 tools/install-project.ps1 -UseShared -ProjectPath 專案路徑。重讀專案入口及 Snapshot，核對來源。自訂內容衝突時停止，列出需要合併的條文。

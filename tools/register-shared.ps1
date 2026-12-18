@@ -1,14 +1,22 @@
-﻿param([Parameter(Mandatory)][string]$CodexHome)
+﻿param([Parameter(Mandatory)][string]$CodexHome,[switch]$Inspect,[string]$Repository)
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
-[void][IO.Directory]::CreateDirectory($CodexHome)
+if ($Repository) { $repo = $Repository }
 $file = Join-Path $CodexHome 'AGENTS.md'
 $start = '<!-- playbook-shared:start -->'
 $end = '<!-- playbook-shared:end -->'
-$block = @"
+$v1 = @"
 $start
 ## 共用 Playbook 維護入口
 收到「更新 Playbook」或「檢查 Playbook」時，先讀取「$repo\agents\update-playbook.md」，以該中央規則執行。共用安裝位於「$repo」。保留專案指定版本和 Snapshot。檢查時唯讀。
+$end
+"@
+$block = @"
+$start
+<!-- playbook-global:v2 -->
+## 共用 Playbook
+先遵循適用的專案 AGENTS.md，保留專案指定來源、版本、Preset、Snapshot 和覆寫。其餘專案含沒有 AGENTS.md 的新專案，預設讀取「$repo\templates\AGENTS.md」，依任務載入共用 Preset、Agent 及文件。範本中的 .agents/AI-Developer-Playbook/ 指「$repo」，資料與產出相對於實際專案。不需建立專案檔。
+收到「更新 Playbook」、「檢查 Playbook」、「檢查週報格式」、「修復 Playbook」、「設定 Playbook 專案目錄」或「切換為共用 Playbook」時，先讀「$repo\agents\update-playbook.md」。檢查時唯讀。
 $end
 "@
 $s = ''
@@ -17,19 +25,31 @@ if (Test-Path -LiteralPath $file) {
     $reader = [IO.StreamReader]::new($file,$enc,$true)
     try { $s = $reader.ReadToEnd(); $enc = $reader.CurrentEncoding } finally { $reader.Dispose() }
 }
+$original = $s
+$legacy = [IO.File]::ReadAllText((Join-Path $PSScriptRoot 'legacy/global-v1.md')).Replace("`r",'').Trim().Replace('{repository}',$repo)
+$match = [regex]::Match($s,([regex]::Escape($legacy).Replace('\n','\r?\n')))
+if ($match.Success) { $s = $s.Remove($match.Index,$match.Length) }
 if ($s.Contains($start) -or $s.Contains($end)) {
     $i = $s.IndexOf($start)
     $j = $s.IndexOf($end)
     if ($i -lt 0 -or $j -lt $i -or $s.LastIndexOf($start) -ne $i -or $s.LastIndexOf($end) -ne $j) {
         throw "Ambiguous markers in $file"
     }
+    $managed = $s.Substring($i,$j+$end.Length-$i).Replace("`r",'')
+    if ($managed -cnotin @($v1.Replace("`r",''),$block.Replace("`r",''))) { throw "Custom managed block in $file. Preserve and reconcile before retry." }
+    $outside = $s.Remove($i,$j+$end.Length-$i)
     $new = $s.Substring(0,$i) + $block + $s.Substring($j+$end.Length)
 } else {
-    if ($s.Contains('更新 Playbook')) { Write-Warning 'Existing custom update rules retained. Check for conflicting instructions.' }
+    $outside = $s
     $new = $s + "`r`n`r`n$block`r`n"
 }
-if ($new -cne $s) {
-    if ($s.Length) { [IO.File]::Copy($file,"$file.$([guid]::NewGuid()).bak") }
+if ($outside -match '更新 Playbook|更新共用 Playbook|本機專案預設使用共用 Playbook') { throw "Conflicting global Playbook instructions in $file. Review before registration." }
+if ($Inspect) {
+    return [pscustomobject]@{ Current=($new -ceq $original); Migrating=$match.Success; File=$file }
+}
+[void][IO.Directory]::CreateDirectory($CodexHome)
+if ($new -cne $original) {
+    if ($original.Length) { [IO.File]::Copy($file,"$file.$([guid]::NewGuid()).bak") }
     [IO.File]::WriteAllText($file,$new,$enc)
 }
 if ([IO.File]::ReadAllText($file) -cne $new) { throw 'Registration failed' }
