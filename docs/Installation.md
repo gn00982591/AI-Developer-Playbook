@@ -1,4 +1,78 @@
 # Installation
+## Windows 共用安裝
+
+從包含本功能的正式 Release 解壓後，在其根目錄執行以下命令。請將範例路徑換成實際專案父目錄。
+
+```powershell
+& .\tools\install-shared.ps1 -ProjectRoot 'D:\Projects','E:\Work'
+```
+
+安裝至目前使用者 LocalApplicationData 下的 AI-Developer-Playbook/repository。以 GitHub 最新正式標籤建立 playbook-release 分支。重跑可重新指定掃描範圍，未指定沿用同層 project-roots.json，無設定時使用目前工作區。Codex 使用 CODEX_HOME 或預設 ~/.codex，安裝器備份既有 AGENTS.md，只維護 playbook-shared 標記區塊。既有手寫規則有衝突時請先整合。重新開啟對話後說「更新 Playbook」或唯讀的「檢查 Playbook」。
+
+專案獨立安裝仍可按下方流程操作。v0.81 原始更新區塊在重跑專案安裝時轉為中央引用，自訂內容保留。共用更新不覆寫專案。檢查報告的 Missing 表示該層沒有檔案，Different 表示內容不同，實際採用來源須依 [中央更新規則](../agents/update-playbook.md) 核對。
+
+### 遷移前先預演
+
+在候選版本的根目錄執行下列預演。共用預演使用目前檔案作為候選基準，列出本機 HEAD、入口變動、舊工具、排程狀態及掃描結果，不連線取得正式版、不執行快轉、不寫設定或紀錄。是否可以快轉仍須以正式更新前的版本檢查為準。
+
+```powershell
+& .\tools\install-shared.ps1 -DryRun -ProjectRoot 'D:\Work','E:\Sync\SelectedProject'
+& .\tools\install-project.ps1 -MigrateEntry -DryRun -ProjectPath 'D:\Work\Example'
+```
+
+- 尚無 project-roots.json 時，辨識全域 AGENTS.md 的「本機指定的專案根目錄為 D:\Projects。」格式。首次安裝會合併傳入的目錄並去重。確定納入所有必要專案後才安裝。成功匯入後，標準舊文字改為引用 project-roots.json。-Configure 預設新增並去重，只有明確指定 -ReplaceRoots 才完整取代。
+- 舊 shared-playbook:v1 可繼續使用。僅在明確授權遷移指定專案後，第二條命令才可移除 -DryRun。備份後僅更新唯一完整的管理區塊，保留原來的相對路徑及例外，不取代專案本文。同步專案請先確認同磁碟的非同步備份位置，詳見下方復原說明。
+- 明確指定已釘選且可離線讀取的同步專案根目錄。僅在該層辨識專案並讀取必要的本地規則及引用，不巡覽子專案。連結、離線或須下載的入口應標記待確認。不要以整個同步磁碟為範圍。
+- Bridge 表示入口版本，Workspace 區分開發與管理。HistoricalReference 和 LegacyPath 是檢查線索。CustomRetained 保留專案自訂週報，仍要按任務判讀適用範圍。Dependencies 列出箭頭對應的相對模組及 artifact-template 系列 Skill。Present 僅代表檔案存在且有內容，不保證格式或權限完整。
+- LegacyRunner、LegacySchedule 只做偵測。ReviewEnabled 需核對既有排程，Unknown 表示無法查證。工具不會啟停或刪除排程。
+
+### 共用安裝驗收與維護
+
+1. 新電腦先安裝 Git（需支援 git switch），使用 Windows PowerShell 5.1 或 PowerShell 7。選擇共用安裝後，不需要再執行下方獨立安裝。對沒有 AGENTS.md 的新專案，v2 全域入口會指向共用範本。請在新對話詢問「本專案週報及進度規則從哪裡載入？」確認實際路徑。
+2. 舊電腦從新版解壓目錄執行相同安裝命令。沿用既有乾淨 main 或 playbook-release，保留原本指定的專案父目錄。舊全域六點標準條文或舊版受管入口會備份並遷移。手寫衝突或不完整標記會阻擋註冊，請比對錯誤中的檔案，保留個人條文並確認唯一維護入口。專案獨立入口另以 install-project.ps1 更新。
+3. 共用安裝完成後，以下命令都從共用 repository 根目錄執行。日常更新只允許快轉。檢查不寫紀錄，無法連線時仍會顯示本機檢查結果。請核對 RemoteError、Current、ValidCheckout、Dirty、Missing、GlobalEntry 與 EntryError。即使 Current 為真，也要檢查部署報告。
+
+```powershell
+& .\tools\update-playbook.ps1 -Check
+& .\tools\update-playbook.ps1
+# 新增掃描根目錄，僅在明確移除舊範圍時加上 -ReplaceRoots
+& .\tools\update-playbook.ps1 -Configure -ProjectRoot 'D:\Projects','E:\Work'
+# 只在確認該專案使用此 Preset 時檢查應有檔案
+& .\tools\check-deployment.ps1 -ProjectRoot 'D:\Projects\A' -Preset bug-fix -SharedActive -Summary
+# 僅在已指定切換此專案時使用
+& .\tools\install-project.ps1 -ProjectPath 'D:\Projects\A' -UseShared
+```
+
+切換只接受沒有入口或符合標準範本的專案，保留本機副本及 Snapshot。手寫或鎖版規則需先人工確認。入口已為 shared:v2 時可重跑。一般本機檔案的備份位於原檔旁。復原時先比對備份與目前內容，確認後再還原指定檔案。
+
+### 舊設定與 JSON 同時存在
+
+先用 `-DryRun` 或 `-Check` 查看 ScopeConflict。若舊全域 AGENTS.md 列出的根目錄不在既有 project-roots.json，更新與直接註冊均停止，兩份設定保持原樣。確認舊目錄仍應保留時，在共用安裝根目錄執行 `& .\tools\update-playbook.ps1 -Configure -ProjectRoot 'D:\Projects'`，將範例替換為要保留的實際路徑。重新檢查 ScopeConflict 為空且 Scope 涵蓋所有必要目錄後再更新。若舊路徑確定已停用，由設定維護者保留備份後只移除對應的舊宣告，再檢查。不要以空清單或重設 Git 消除衝突。
+
+### 中斷後安全續跑
+
+寫入操作以 Windows 使用者為單位互斥。另一個更新進行時請等它完成，不要手動刪除狀態檔。唯讀檢查與預演不取得寫入鎖。首次安裝先在獨立目錄確認必要檔案，失敗時保留安裝紀錄中的 Staging 路徑，修正來源後可重跑。
+
+1. 先使用 -Check 查看 Pending 與目前 HEAD，檢查共用 repository 同層的 update-state.json 和 logs/last-update.json。Verified、Scope、Register、Audit 表示最近的檢查點。Complete 表示更新步驟執行完畢，另查 Coverage 是否為 Partial。
+2. 解決檔案鎖定或權限問題後重跑原安裝或更新命令。程式重新核實原標籤與目標提交，核對工作樹、掃描設定及入口後重跑可重複的步驟。原始提交、已完成快轉的提交以外的 HEAD 會阻擋復原。復原後再次核對最新正式標籤與提交。若原目標已落後，先保存復原結果，再自動接續一次完整更新。兩次結果分別寫入歷史，以最後一輪判斷目前版本。若無法確認最新版本，保留復原結果並標示 Unknown，連線恢復後再更新。不得重設 Git 或刪除復原紀錄強行略過衝突。
+3. 若掃描設定被外部編輯，保留兩份內容並比對 Roots 與目前的 project-roots.json。由維護者確認後還原原本的設定檔再續跑，完成後以 -Configure 補入經確認的變更。備份位置記於 Backups。舊版缺少工具時可從已核實的新版安裝包執行。
+4. 寫入先驗證暫存檔，再以同磁碟替換正式檔。同步專案使用 PLAYBOOK_WORK_ROOT 指定同磁碟、非同步的本機工作目錄，預設為 LocalApplicationData 下 AI-Developer-Playbook/work。無合適位置則停止。跨目錄替換不受同步提供者支援時請保留現況。
+
+### 掃描與交付類型
+
+明確指定的同步入口採 SyncedEntryOnly，不進入子專案、獨立副本或 Snapshot 子樹。存在的快照標記 Uninspected。模組引用超出專案時，僅可將已核准的單一檔案完整路徑傳給 -AllowedModule，支援路徑陣列。每次執行分別授權，目錄連結及離線父目錄會阻擋存取。
+
+VersionStatus 代表版本，FileComparison 比對一般週報，Baseline 表示直接使用中央基準。EffectiveStatus 的 Expected 僅為預期。自訂格式見 CustomReport，完整範本見 TemplateReport 和 Dependencies。三者需按任務分別確認，檔案相同或依賴存在不代表已驗證實際交付。
+
+### 如何判讀與修復
+
+- UpdateStatus 指本輪執行結果。RecoveryStatus、TargetVersion、LatestRelease 和 VersionStatus 分別記錄復原、原目標、最新正式標籤和版本判定。Restored 不保證已是最新版本。
+- ScanCoverage 只回答有沒有讀完指定範圍。DeploymentStatus 另列 Review、Different 或 Expected。Pending、Different、Expected 為互斥的專案數，合計應等於 Projects。CustomRetained 和 Differences 是可重疊的補充統計，不要重複加總。掃描器不實際產生週報，Confirmed 固定為零，需另行驗收。舊欄位 Coverage 在待確認時保留 Partial。
+
+- Scope 是實際範圍。未設定根目錄、空結果、無法讀取或待確認會列為 Partial。目錄以 AGENTS.md、.git、.ai-rules 或獨立副本辨識。沒有這些標記的普通資料夾不列入統計。跳過 .ai-output、套件目錄及未明確指定的連結目錄。
+- Weekly 依標準入口與檔案內容判斷。Match 只表示與本機基準一致。自訂、鎖版、外部引用或上層覆寫要由 Agent 再確認。Snapshot 比對會還原正常的資安連結轉換，遞迴檢查 security。只有指定 Preset 時才檢查其應有模組是否缺少。
+- 更新或設定後查閱 repository 同層 logs/last-update.json 及各次 JSON。紀錄含本機路徑，請留在本機。失敗先查看 Stage、Before、Target、Error。Git 已快轉但入口更新失敗時，解決寫入或條文衝突後重新執行安裝命令，無須重設 Git。若工作樹不乾淨、來源不符或分歧，先保留現況交由維護者處理。
+- 入口遺失時，可從已核實的共用 repository 執行 tools/register-shared.ps1 -CodexHome 並指定 Codex 實際設定目錄。修復後另開對話重新檢查。
 
 本文件只負責 **AI Developer Playbook 的安裝與導入**。
 

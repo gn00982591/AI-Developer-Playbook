@@ -1,0 +1,201 @@
+﻿[CmdletBinding()]
+param([string[]]$ProjectRoot,[string[]]$ScopeConflict,[switch]$Summary,[switch]$SharedActive,[string]$Preset,[string[]]$AllowedModule,[ValidateSet('Unknown','Current','Outdated','Candidate')][string]$VersionStatus='Unknown')
+. "$PSScriptRoot/playbook-io.ps1"
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path $PSScriptRoot -Parent
+$config = Join-Path (Split-Path $repo -Parent) 'project-roots.json'
+if (!$ProjectRoot -and (Test-Path -LiteralPath $config)) {
+    $ProjectRoot = @(foreach ($rootPath in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($config)))) { [string]$rootPath })
+}
+$limited = !$ProjectRoot
+if ($limited) { $ProjectRoot = @((Get-Location).ProviderPath); Write-Warning 'Workspace only. Configure project roots for complete coverage.' }
+function Test-LocalItem($node) {
+    # Offline, RecallOnOpen and RecallOnDataAccess must not trigger hydration.
+    if (!$node -or ([int]$node.Attributes -band 0x441000)) { return $false }
+    if ($node.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        return (($node.Attributes -band 0x80000) -ne 0 -and !$node.LinkType)
+    }
+    return $true
+}
+function Read-Text($path) {
+    if ((Get-BookPathKind $path) -eq 'Blocked') { throw "Linked or unavailable ancestor: $path" }
+    if (!(Test-LocalItem (Get-Item -LiteralPath $path -Force))) { throw "Unavailable or linked: $path" }
+    [IO.File]::ReadAllText($path).Replace("`r",'') }
+function Compare-Rule($local,$central,[switch]$Rendered) {
+    if (!(Test-Path -LiteralPath $local -PathType Leaf)) { return 'Missing' }
+    if (!(Test-Path -LiteralPath $central -PathType Leaf)) { return 'Custom' }
+    $expected = Read-Text $central
+    if ($Rendered) { $expected = $expected.Replace('](../docs/security/', '](security/') }
+    if ((Read-Text $local) -ceq $expected) { return 'Match' }
+    return 'Different'
+}
+$expectedAgents = @()
+if ($Preset) {
+    if ($Preset -notmatch '^[a-z0-9_-]+$') { throw 'Invalid preset name' }
+    $presetRules = Read-Text (Join-Path $repo "presets/$Preset.md")
+    $expectedAgents = @([regex]::Matches($presetRules,'`agents/([^`/]+\.md)`') | ForEach-Object { $_.Groups[1].Value })
+}
+$template = Read-Text (Join-Path $repo 'templates/AGENTS.md')
+$central = Join-Path $repo 'agents/weekly-report.md'
+$issues = [Collections.Generic.List[string]]::new()
+$seen = @{}
+function Compare-Tree($local,$source,$prefix) {
+    $names = @()
+    foreach ($folder in @($local,$source)) {
+        if (Test-Path -LiteralPath $folder) {
+            $node = Get-Item -LiteralPath $folder -Force
+            if ($node.Attributes -band [IO.FileAttributes]::ReparsePoint) { throw "Linked directory: $folder" }
+            $names += @(Get-ChildItem -LiteralPath $folder -Force | ForEach-Object { $_.Name })
+        }
+    }
+    foreach ($name in $names | Sort-Object -Unique) {
+        $a = Join-Path $local $name
+        $b = Join-Path $source $name
+        if ((Test-Path -LiteralPath $a -PathType Container) -or (Test-Path -LiteralPath $b -PathType Container)) {
+            Compare-Tree $a $b "$prefix$name/"
+        } else {
+            $status = Compare-Rule $a $b
+            if ($status -ne 'Match') { "$prefix$name=$status" }
+        }
+    }
+}
+function Get-Dependencies($path,$rules) {
+    $codex = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
+    foreach ($mapping in [regex]::Matches($rules,'(?m)^\s*- `(agents/[^\r\n`]+)`\s*→\s*`([^\r\n`]+)`')) {
+        $name = $mapping.Groups[1].Value
+        $ref = $mapping.Groups[2].Value
+        $status = 'Review'
+        if ($ref -match '^\.\.?[\\/]' -and $ref -notmatch '[:*?]') {
+            try {
+                $resolved = [IO.Path]::GetFullPath((Join-Path $path $ref))
+                $inside = $resolved.StartsWith($path.TrimEnd('\')+'\',[StringComparison]::OrdinalIgnoreCase)
+                if ((!$inside -and $resolved -notin $AllowedModule) -or (Get-BookPathKind $resolved) -eq 'Blocked') { throw 'External dependency needs an explicit path' }
+                $file = Get-Item -LiteralPath $resolved -Force
+                if (!$file.PSIsContainer -and $file.Length -and (Test-LocalItem $file)) { $status = 'Present' }
+            } catch { $status = 'MissingOrDenied' }
+        }
+        [pscustomobject]@{Name=$name; Type='Module'; Status=$status}
+    }
+    $names = [regex]::Matches($rules,'artifact-template-[a-z0-9-]+') | ForEach-Object { $_.Value } | Sort-Object -Unique
+    foreach ($name in $names) {
+        $dir = Join-Path $codex "skills/$name"
+        $status = 'Review'
+        try {
+            $info = (Read-Text "$dir/artifact-template.json") | ConvertFrom-Json
+            $reference = [IO.Path]::GetFullPath((Join-Path $dir $info.reference))
+            if (!$reference.StartsWith($dir + [IO.Path]::DirectorySeparatorChar,[StringComparison]::OrdinalIgnoreCase)) { throw 'External reference' }
+            foreach ($item in "$dir/SKILL.md",$reference) {
+                if ((Get-BookPathKind $item) -eq 'Blocked') { throw 'Linked skill ancestor' }
+                $file = Get-Item -LiteralPath $item -Force
+                if ($file.PSIsContainer -or !$file.Length -or !(Test-LocalItem $file)) { throw 'Unavailable skill asset' }
+            }
+            $status = 'Present'
+        } catch { $status = 'MissingOrReview' }
+        [pscustomobject]@{Name=$name; Type='Skill'; Status=$status}
+    }
+}
+function Get-Report($path,[bool]$EntryOnly) {
+    $entry = Join-Path $path 'AGENTS.md'
+    $snap = Join-Path $path '.ai-rules'
+    $book = Join-Path $path '.agents/AI-Developer-Playbook'
+    $hasSnapshot = Test-Path -LiteralPath $snap
+    $hasBook = !$EntryOnly -and (Get-BookPathKind (Join-Path $path '.agents')) -eq 'Local' -and (Test-Path -LiteralPath $book)
+    if ($hasSnapshot -and !$EntryOnly -and (Get-BookPathKind $snap) -ne 'Local') { throw 'Snapshot directory outside local scope' }
+    $hasEntry = Test-Path -LiteralPath $entry
+    if (!$hasEntry -and !$hasSnapshot -and !$hasBook -and !(Test-Path -LiteralPath (Join-Path $path '.git'))) { return }
+    $rules = if ($hasEntry) { Read-Text $entry } else { '' }
+    $changes = @(if ($hasSnapshot -and !$EntryOnly) {
+        $names = @(Get-ChildItem -LiteralPath $snap -File -Filter '*.md' -Force | ForEach-Object { $_.Name }) + $expectedAgents
+        foreach ($name in $names | Sort-Object -Unique) {
+            $status = Compare-Rule (Join-Path $snap $name) (Join-Path $repo "agents/$name") -Rendered
+            if ($status -ne 'Match') { "$name=$status" }
+        }
+        Compare-Tree (Join-Path $snap 'security') (Join-Path $repo 'docs/security') 'security/'
+    })
+    $sw = if ($EntryOnly -and $hasSnapshot) { 'Uninspected' } elseif ($hasSnapshot) { Compare-Rule (Join-Path $snap 'weekly-report.md') $central -Rendered } else { 'Missing' }
+    $pw = if ($EntryOnly) { 'Uninspected' } elseif ($hasBook) { Compare-Rule (Join-Path $book 'agents/weekly-report.md') $central } else { 'Missing' }
+    $source = 'Unknown'
+    $state = 'Review'
+    $mode = 'Unknown'
+    $standard = $rules.Trim() -ceq $template.Trim()
+    $shared = $rules.Trim() -ceq '<!-- playbook-project:shared:v2 -->' + "`n" + '使用全域共用 Playbook 的 templates/AGENTS.md，忽略本機獨立副本，保留 .ai-rules/ 優先順序。'
+    $bridge = [regex]::Match($rules,'(?s)\A\s*<!-- shared-playbook:(v[12]) -->.*?<!-- /shared-playbook:\1 -->')
+    $body = $rules.Substring($bridge.Length)
+    $workspace = if ($body -match '(?m)^# .*專案管理') { 'Management' } elseif ($body -match '(?m)^# .*程式開發') { 'Development' } else { 'Unspecified' }
+    $deps = @(Get-Dependencies $path $rules)
+    $dependencyReview = @($deps | Where-Object { $_.Status -ne 'Present' }).Count
+    $customWeekly = $body -match '(?m)^#{1,6}\s+.*(?:英文支援週報格式|自訂週報|週報專屬格式)'
+    $pin = $body -match '(?im)^\s*(?:[-*#]+\s*)?(?:AI-Developer-)?Playbook\s*(?:鎖版|固定版本|pinned|@v\d|版本鎖定)' 
+    if ($pin) { $mode = 'Pinned' }
+    elseif ($bridge.Success) {
+        $mode = 'Shared+Custom'
+        if ($SharedActive) {
+            $source = if ($sw -ne 'Missing') { 'Snapshot' } else { 'Shared' }
+            $state = if ($sw -ne 'Missing') { $sw } else { if (Test-Path -LiteralPath $central -PathType Leaf) { 'Baseline' } else { 'Missing' } }
+        }
+    }
+    elseif ($standard -or (($shared -or !$hasEntry) -and $SharedActive)) {
+        $mode = if ($standard) { 'Project' } else { 'Shared' }
+        if ($hasSnapshot) { $mode = if ($hasBook) { 'Hybrid' } else { 'Snapshot' } }
+        if ($sw -ne 'Missing') { $source = 'Snapshot'; $status = $sw }
+        elseif ($standard) { $source = 'Project'; $status = $pw }
+        else { $source = 'Shared'; $status = if (Test-Path -LiteralPath $central -PathType Leaf) { 'Baseline' } else { 'Missing' } }
+        if ($status -in @('Match','Baseline')) { $state = $status }
+        elseif ($status -eq 'Different') { $state = 'Different' }
+    } elseif ($hasEntry -and !$shared) { $mode = 'Custom' }
+    $general = $state
+    $generalSource = $source
+    if ($customWeekly -and !$pin) { $state = 'CustomRetained'; $source = 'ProjectOverride' }
+    $review = $VersionStatus -ne 'Current' -or $dependencyReview -or $general -in @('Uninspected','Review','Missing','Custom') -or $state -in @('Review','Missing','Custom') -or ($bridge.Success -and !$SharedActive)
+    [pscustomobject]@{
+        ScanMode=if ($EntryOnly) { 'SyncedEntryOnly' } else { 'LocalProject' }
+        VersionStatus=$VersionStatus; GeneralSource=$generalSource; FileComparison=$general
+        EffectiveStatus=if ($review) { 'Review' } elseif ($general -eq 'Different') { 'Different' } else { 'Expected' }
+        CustomReport=if ($customWeekly) { 'CustomRetained' } else { 'NotDeclared' }
+        TemplateReport=if (!$deps.Count) { 'NotDeclared' } elseif ($dependencyReview) { 'Review' } else { 'DependenciesPresent' }
+        Workspace=$workspace; Bridge=$bridge.Groups[1].Value; Dependencies=$deps; NeedsReview=[bool]$review
+        HistoricalReference=[bool]($body -match '/blob/[a-f0-9]{7,40}/|(?:核對|採用).*?v\d+\.\d+')
+        LegacyPath=[bool](!$hasBook -and $body -match '\.agents[/\\]AI-Developer-Playbook')
+        WeeklyOverride=$customWeekly
+        Project=$path; Mode=$mode; CentralEntry=[bool]($bridge.Success -or $rules -match 'playbook-project:shared:v2|playbook-update:v2')
+        SnapshotWeekly=$sw; ProjectWeekly=$pw; EffectiveSource=$source; Weekly=$state
+        SnapshotDifferences=$changes -join ', '; PresetChecked=$Preset
+    }
+}
+function Find-Project($path,[switch]$Explicit) {
+    try {
+        $kind = Get-BookPathKind $path
+        if ($kind -eq 'Blocked') { throw 'Blocked ancestor' }
+        $dir = Get-Item -LiteralPath $path -Force
+        $linked = $kind -eq 'Synced'
+        if (!$dir.PSIsContainer -or !$dir.Parent -or !(Test-LocalItem $dir) -or ($linked -and !$Explicit)) { throw 'Skipped drive, link or non-directory' }
+        if ($seen[$dir.FullName] -or $dir.FullName -eq $repo) { return }
+        $seen[$dir.FullName] = $true
+        try { Get-Report $dir.FullName $linked } catch { $issues.Add("$path : $_") }
+        if ($linked) { return }
+        foreach ($child in Get-ChildItem -LiteralPath $dir.FullName -Directory -Force) {
+            if ($child.Name -notin @('.git','.agents','.ai-rules','.ai-rules.sync','.ai-output','node_modules','.venv')) { Find-Project $child.FullName }
+        }
+    } catch { $issues.Add("$path : $_") }
+}
+$reports = @(foreach ($path in $ProjectRoot) { Find-Project $path -Explicit:(!$limited) })
+$reports
+foreach ($issue in $issues) { Write-Warning $issue }
+if ($Summary) {
+    $review = @($reports | Where-Object { $_.NeedsReview }).Count
+    $expected = @($reports | Where-Object { $_.EffectiveStatus -eq 'Expected' }).Count
+    $different = @($reports | Where-Object { $_.EffectiveStatus -eq 'Different' }).Count
+    $differences = @($reports | Where-Object { $_.SnapshotDifferences -or $_.FileComparison -eq 'Different' -or $_.ProjectWeekly -eq 'Different' }).Count
+    $incomplete = $ScopeConflict.Count -or $limited -or $issues.Count -or !$reports.Count
+    [pscustomobject]@{
+        VersionStatus=$VersionStatus
+        ScanCoverage=if ($incomplete) { 'Partial' } else { 'Complete' }
+        DeploymentStatus=if ($incomplete -or $review -or $VersionStatus -ne 'Current') { 'Review' } elseif ($differences) { 'Different' } else { 'Expected' }
+        Expected=$expected; Different=$different; Confirmed=0
+        CustomRetained=@($reports | Where-Object { $_.CustomReport -eq 'CustomRetained' }).Count
+        Scope=$ProjectRoot; ScopeConflict=$ScopeConflict; Projects=$reports.Count; Errors=$issues.ToArray(); Skipped=$issues.Count
+        Reviewed=$reports.Count-$review; Pending=$review
+        Differences=$differences
+        Coverage=if ($incomplete -or $review) { 'Partial' } else { 'Scanned' }
+    }
+}

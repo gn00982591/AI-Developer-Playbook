@@ -41,6 +41,7 @@ try {
     Copy-Item -LiteralPath (Join-Path $Repo 'docs/Main_Spec_Workflow.md') -Destination (Join-Path $InstalledBook 'docs')
     $Installer = Join-Path $InstalledBook 'tools/install-project.ps1'
     Copy-Item -LiteralPath (Join-Path $Repo 'tools/install-project.ps1') -Destination $Installer
+    Copy-Item -LiteralPath (Join-Path $Repo 'tools/playbook-io.ps1') -Destination (Join-Path $InstalledBook 'tools/playbook-io.ps1')
     $ProjectRules = Join-Path $EntryProject 'AGENTS.md'
     $Marker = '<!-- ai-developer-playbook:document-maintenance -->'
     $MainSpecMarker = '<!-- ai-developer-playbook:main-specs -->'

@@ -1,6 +1,8 @@
 name: Verify Playbook workflows
 
 on:
+  push:
+    branches: [feat/shared-playbook-deployment]
   pull_request:
     branches: [main]
 
@@ -54,14 +56,24 @@ jobs:
           done
 
   snapshot:
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Windows PowerShell 5.1
+      - name: Verify using powershell
+        if: matrix.shell == 'powershell'
         shell: powershell
-        run: ./.github/tests/test-snapshot.ps1
-      - name: PowerShell 7
+        run: |
+          ./.github/tests/test-snapshot.ps1
+          ./.github/tests/test-shared.ps1
+      - name: Verify using pwsh
+        if: matrix.shell == 'pwsh'
         shell: pwsh
-        run: ./.github/tests/test-snapshot.ps1
+        run: |
+          ./.github/tests/test-snapshot.ps1
+          ./.github/tests/test-shared.ps1
