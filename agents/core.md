@@ -23,6 +23,10 @@
 
 新增、修改或審查程式時，先依 [開發資安索引](../docs/security/README.md) 辨識入口、資料、操作者及外部依賴，按需讀取適用主題。直接從任一 Stage 開始時，若尚未完成判斷就在該階段補做。同一任務沿用已確認結果；Snapshot 優先使用同一快照內的 `security/README.md` 與主題；尚未同步資安目錄的舊 Snapshot 從 Playbook 補讀。
 
+## 工作暫存
+
+所有專案在建立工作暫存前，依 [工作暫存與正式交付](../docs/Temporary_Cleanup.md#工作暫存與正式交付) 選用本機非同步目錄。使用 Snapshot 時從已安裝的 Playbook 讀取該流程。
+
 ## `node_modules` 共用與同步目錄管理
 
 - **優先直接使用既有套件。** 開發工具、報表腳本與測試副本如能直接載入已安裝的套件，就不另外建立 `node_modules` 捷徑、符號連結（symlink）或目錄接合點（junction）。需要獨立鎖定套件版本的專案，依自身 lockfile 安裝，並優先把工作區放在 OneDrive／SharePoint 同步範圍之外。
