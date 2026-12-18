@@ -283,14 +283,14 @@ flowchart TD
     Count -->|有| Kind{"逐案查證案件類型"}
     Kind -->|Ticket| Ticket{"編號與原始主旨齊全？"}
     Ticket -->|是| Header["同一工單只列一次首行，格式為工單編號-原始主旨"]
-    Header --> Entry["逐日簡述處理結果與待驗狀態"]
+    Header --> Entry["每筆以 M/D: 開頭，簡述處理結果與待驗狀態"]
     Kind -->|非 Ticket| Entry
     Kind -->|仍無法確認| Hold["記下待補欄位，保留其他已確認案件"]
     Ticket -->|查證後仍缺件| Hold
     Entry --> Next{"還有未處理案件？"}
     Hold --> Next
     Next -->|有| Kind
-    Next -->|無| Check{"來源、支援關聯、日期及狀態均已核實？"}
+    Next -->|無| Check{"所有缺件已補齊且來源、案件類型、工單欄位、日期及狀態均已核實？"}
     Check -->|否| Missing
     Check -->|是| Plain["同案合併，案件間空一行，核對純文字格式"]
     General --> Review["接續週報核對與合併交付"]
