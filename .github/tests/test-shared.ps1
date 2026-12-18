@@ -48,7 +48,12 @@ $env:CODEX_HOME = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
 $entry = Join-Path $env:CODEX_HOME 'AGENTS.md'
 $version = 'v1.0'
 function Invoke-RestMethod { [pscustomobject]@{tag_name=$version} }
-& ./tools/install-shared.ps1 -ProjectRoot $root
+[void][IO.Directory]::CreateDirectory($env:CODEX_HOME)
+[IO.File]::WriteAllText($entry,"本機指定的專案根目錄為 $root。")
+$plan = @(& ./tools/install-shared.ps1 -DryRun)
+if ($plan[0].ImportRoots -notcontains $root -or (Test-Path $shared)) { throw 'Import preview' }
+& ./tools/install-shared.ps1
+if ((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$shared/project-roots.json"))) -notcontains $root) { throw 'Import failed' }
 $checkout = Join-Path $shared 'repository'
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.0)) { throw 'Install' }
 $daily = [IO.File]::ReadAllText($entry)
@@ -110,6 +115,46 @@ if ($one[0].SnapshotDifferences -notmatch 'security/README.md=Different' -or $on
 [IO.File]::WriteAllText("$root/B/AGENTS.md",'Playbook pinned @v0.81')
 $pinned = @(& $scan -SharedActive -ProjectRoot "$root/B")
 if ($pinned[0].Mode -ne 'Pinned' -or $pinned[0].Weekly -ne 'Review') { throw 'Pinned project incorrectly classified' }
+# Synthetic management and development bridges. No customer files or identifiers.
+$sample = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+$manage = "$sample/management"
+$dev = "$sample/code"
+$skill = "$env:CODEX_HOME/skills/artifact-template-demo"
+foreach ($dir in $manage,$dev,$skill) { [void][IO.Directory]::CreateDirectory($dir) }
+$legacyBlock = @'
+<!-- shared-playbook:v1 -->
+Playbook 引用 GitHub 固定版本時，改讀共用模組。
+- `agents/sample.md` → `../sample.md`
+<!-- /shared-playbook:v1 -->
+'@
+$body = @'
+# Sample 專案管理
+曾核對 v0.10，舊安裝 .agents/AI-Developer-Playbook
+## 簡短英文支援週報格式
+$artifact-template-demo
+'@
+$sampleFile = "$manage/AGENTS.md"
+[IO.File]::WriteAllText($sampleFile,"$legacyBlock`r`n$body")
+[IO.File]::WriteAllText("$dev/AGENTS.md","$legacyBlock`n# Sample 程式開發")
+$test = @(& $scan -ProjectRoot $manage -SharedActive -Summary)
+if ($test[0].Mode -ne 'Shared+Custom' -or !$test[0].NeedsReview -or $test[0].Dependencies.Count -ne 2) { throw 'Legacy classification or missing dependency' }
+[IO.File]::WriteAllText("$sample/sample.md",'module')
+[IO.File]::WriteAllText("$skill/SKILL.md",'sample')
+[IO.File]::WriteAllText("$skill/reference.xlsx",'asset placeholder')
+[IO.File]::WriteAllText("$skill/artifact-template.json",'{"reference":"reference.xlsx"}')
+$test = @(& $scan -ProjectRoot $manage,$dev -SharedActive -Summary)
+if ($test[0].Weekly -ne 'CustomRetained' -or !$test[0].HistoricalReference -or !$test[0].LegacyPath -or $test[0].Workspace -ne 'Management' -or $test[1].Workspace -ne 'Development' -or $test[-1].Pending) { throw 'Project routing' }
+$hash = (Get-FileHash $sampleFile).Hash
+& $convert -MigrateEntry -DryRun -ProjectPath $manage
+if ((Get-FileHash $sampleFile).Hash -ne $hash -or (Get-ChildItem $manage -Filter '*.bak')) { throw 'Preview wrote project' }
+& $convert -MigrateEntry -ProjectPath $manage
+& $convert -MigrateEntry -ProjectPath $manage
+$new = [IO.File]::ReadAllText($sampleFile)
+if (!$new.EndsWith($body) -or !$new.Contains('../sample.md') -or @(Get-ChildItem $manage -Filter '*.bak').Count -ne 1) { throw 'Non-idempotent block migration' }
+$beforePreview = (Get-FileHash $entry).Hash
+$logHash = (Get-FileHash "$shared/logs/last-update.json").Hash
+$preview = @(& $tool -DryRun -ProjectRoot $manage,$dev)
+if (!$preview[0].DryRun -or $preview[-1].Projects -ne 2 -or $preview[1].Bridge -ne 'v2' -or (Get-FileHash $entry).Hash -ne $beforePreview -or (Get-FileHash "$shared/logs/last-update.json").Hash -ne $logHash) { throw 'Unsafe preview' }
 function Invoke-RestMethod { throw 'Offline fixture' }
 $offline = @(& $tool -Check)
 if (!$offline[0].RemoteError -or $offline[-1].Projects -ne 3) { throw 'Offline inspection' }

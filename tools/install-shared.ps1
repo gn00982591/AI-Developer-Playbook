@@ -1,4 +1,4 @@
 [CmdletBinding()]
-param([string[]]$ProjectRoot)
+param([switch]$DryRun,[string[]]$ProjectRoot)
 $ErrorActionPreference = 'Stop'
-& (Join-Path $PSScriptRoot 'update-playbook.ps1') -Install -ProjectRoot $ProjectRoot
+& (Join-Path $PSScriptRoot 'update-playbook.ps1') -Install -DryRun:$DryRun -ProjectRoot $ProjectRoot

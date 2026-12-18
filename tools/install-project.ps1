@@ -1,13 +1,43 @@
 ﻿param (
     [Parameter(Mandatory = $true)]
     [string]$ProjectPath,
-    [switch]$UseShared
+    [switch]$UseShared,
+    [switch]$MigrateEntry,
+    [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
 $PlaybookPath = Split-Path -Parent $PSScriptRoot
 $ProjectRoot = (Resolve-Path -LiteralPath $ProjectPath).ProviderPath
 $ExpectedPlaybookPath = Join-Path $ProjectRoot '.agents/AI-Developer-Playbook'
+if ($MigrateEntry) {
+    if ($UseShared) { throw 'Choose one migration mode' }
+    $file = Join-Path $ProjectRoot 'AGENTS.md'
+    $node = Get-Item -LiteralPath $file -Force
+    if ($node.LinkType -or ([int]$node.Attributes -band 0x441000)) { throw 'Entry unavailable or linked' }
+    $bytes = [IO.File]::ReadAllBytes($file)
+    $utf = [Text.UTF8Encoding]::new($false,$true)
+    $original = $utf.GetString($bytes)
+    $pattern = '(?s)\A\uFEFF?\s*<!-- shared-playbook:(v[12]) -->.*?<!-- /shared-playbook:\1 -->'
+    $m = [regex]::Match($original,$pattern)
+    if (!$m.Success -or [regex]::Matches($original,'<!-- /?shared-playbook:').Count -ne 2) { throw 'Missing or ambiguous shared block' }
+    $v = $m.Groups[1].Value
+    $next = $original
+    if ($v -eq 'v1') {
+        $nl = if ($original.Contains("`r`n")) { "`r`n" } else { "`n" }
+        $line = '維護指令依全域共用 Playbook 的 agents/update-playbook.md，舊路徑僅作參考，保留專案例外與外部模組。'
+        $newBlock = $m.Value.Replace('<!-- shared-playbook:v1 -->',"<!-- shared-playbook:v2 -->$nl$line").Replace('<!-- /shared-playbook:v1 -->','<!-- /shared-playbook:v2 -->')
+        $next = $newBlock + $original.Substring($m.Length)
+    }
+    [pscustomobject]@{Project=$ProjectRoot; From=$v; To='v2'; Changed=($original -cne $next); Preview=[bool]$DryRun}
+    if ($DryRun -or $v -eq 'v2') { return }
+    if ($original -cne $utf.GetString([IO.File]::ReadAllBytes($file))) { throw 'Project changed during migration' }
+    [IO.File]::Copy($file,"$file.$([guid]::NewGuid()).bak")
+    [IO.File]::WriteAllText($file,$next,$utf)
+    if ($utf.GetString([IO.File]::ReadAllBytes($file)) -cne $next) { throw 'Migration verification failed' }
+    return
+}
+if ($DryRun) { throw 'Use -MigrateEntry with -DryRun' }
 if ($UseShared) {
     $shared = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AI-Developer-Playbook/repository'
     if ($PlaybookPath -ne [IO.Path]::GetFullPath($shared)) { throw 'Run the shared installer from the installed repository' }
