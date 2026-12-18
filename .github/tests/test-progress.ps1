@@ -48,11 +48,37 @@ Set-FixturePart $multi 'xl/worksheets/sheet2.xml' {
 }
 $two = Assert-Book $multi 'Different'
 if ($two.Sheets.Count -ne 2 -or $two.Sheets[0].Issues.Count -or !$two.Sheets[1].Issues.Count) { throw 'Multi-sheet results lost' }
+# A direct paste can bypass validation. Check all rows, including the last one.
+$pasted = Join-Path $root 'pasted.xlsx'
+Copy-Item $fresh $pasted
+Set-FixturePart $pasted $one {
+    param($s)
+    $s.Replace('</x:sheetData>','<x:row r="31"><x:c r="J31" t="str"><x:v>Cancel</x:v></x:c></x:row><x:row r="1048576"><x:c r="J1048576" t="str"><x:v>Pending</x:v></x:c></x:row></x:sheetData>')
+}
+$pasteReport = Assert-Book $pasted 'Different'
+if ($pasteReport.Sheets[0].InvalidStatusCount -ne 2 -or 'StatusValue:J1048576' -notin $pasteReport.Sheets[0].Issues) { throw 'Pasted value missed' }
+$overlap = Join-Path $root 'overlap.xlsx'
+Copy-Item $fresh $overlap
+Set-FixturePart $overlap $one {
+    param($s)
+    $s.Replace('<x:dataValidations count="1">','<x:dataValidations count="2"><x:dataValidation type="list" sqref="J31:J50"><x:formula1>"Y,N"</x:formula1></x:dataValidation>')
+}
+$overlapReport = Assert-Book $overlap 'Different'
+if ('ValidationRange' -notin $overlapReport.Sheets[0].Issues) { throw 'Overlap missed' }
+# Status column can move independently of the workbook language.
+$other = Join-Path $root 'column.xlsx'
+Copy-Item $fresh $other
+Set-FixturePart $other $one {
+    param($s)
+    $s.Replace('狀態','placeholder').Replace('備註','Status').Replace('J3:J1048576','K3:K1048576').Replace('J3="','K3="')
+}
+$alt = Assert-Book $other 'Match'
+if ($alt.Sheets[0].ExpectedRange -ne 'K3:K1048576') { throw 'Incorrect column' }
 $bad = Join-Path $root 'bad.xlsx'
 Copy-Item $fresh $bad
 Set-FixturePart $bad 'xl/styles.xml' { param($s) $s.Replace('FF808080','FF000000') }
 $color = Assert-Book $bad 'Different'
-if ('Color:cancel' -notin $color.Sheets[0].Issues) { throw 'Wrong gray missed' }
+if ($color.Sheets[0].ColorDifferences[0].ActualARGB -ne 'FF000000' -or 'Color:cancel' -notin $color.Sheets[0].Issues) { throw 'Wrong gray missed' }
 Set-FixturePart $bad $one { param($s) $s.Replace('r="J3"','r="J4"') }
 $null = Assert-Book $bad 'Review'
 [IO.File]::WriteAllText($bad,'damaged')

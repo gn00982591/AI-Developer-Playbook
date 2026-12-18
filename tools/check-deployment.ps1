@@ -236,6 +236,6 @@ if ($Summary) {
         Scope=$ProjectRoot; ScopeConflict=$ScopeConflict; Projects=$reports.Count; Errors=$issues.ToArray(); Skipped=$issues.Count
         Reviewed=$reports.Count-$review; Pending=$review
         Differences=$differences
-        Coverage=if ($incomplete -or $review) { 'Partial' } else { 'Scanned' }
+        Coverage=if ($baseline.Status -ne 'Match' -or $incomplete -or $review) { 'Partial' } else { 'Scanned' }
     }
 }

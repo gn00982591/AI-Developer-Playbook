@@ -364,3 +364,4 @@ Windows PowerShell 5.1 或 PowerShell 7 在共用安裝根目錄執行。以實�
 - 更新、預演、-Check 的掃描摘要提供 ProgressTemplate（本次工具版本的內建範本）、ProgressDifferences、ProgressUnverified。專案報告 ProgressWorkbooks 保留逐檔逐表結果，NotDeclared 不代表驗證合格。未登記檔案不做全面搜尋。
 - Match 表示可辨識的追蹤表符合內建狀態標準。Different 表示範圍、驗證選項、條件公式、字色或儲存格有差異。Review 表示需人工核對，含無法開啟、結構異常、超出限制或同步目錄只查入口。同步主檔先確認已釘選且本機可讀，再以明確檔案路徑單獨檢查。舊範本可繼續保留，核准後才修復副本。
 - 只讀 xlsx，不執行公式、巨集或外部連結。辨識前兩列的「狀態」或 Status，無此欄的說明頁略過。假設下一列為首筆，清單為直接列舉、字色為 RGB。不同標頭、範圍切割、命名清單、主題色與自訂公式需另判。封裝及展開總量各限 64 MiB、每 XML 32 MiB、至多 1024 項。檢查不能代替 Excel 實際開啟與業務核對。
+- 每張表列出 ExpectedRange、ValidationRanges、ColorRanges。ColorDifferences 提供預期 RGB 與讀到的 ARGB，無法對應唯一公式時實際色碼留空。InvalidStatusCount 統計不符合清單或需核實的公式儲存格，Issues 最多列出前十個狀態座標，避免將業務內容寫入更新日誌。
