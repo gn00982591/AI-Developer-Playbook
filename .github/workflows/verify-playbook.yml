@@ -64,8 +64,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Verify project and shared installation
-        shell: ${{ matrix.shell }}
+      - name: Verify using powershell
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          ./.github/tests/test-snapshot.ps1
+          ./.github/tests/test-shared.ps1
+      - name: Verify using pwsh
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
         run: |
           ./.github/tests/test-snapshot.ps1
           ./.github/tests/test-shared.ps1
