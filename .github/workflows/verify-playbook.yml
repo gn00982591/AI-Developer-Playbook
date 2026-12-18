@@ -79,3 +79,18 @@ jobs:
           ./.github/tests/test-snapshot.ps1
           ./.github/tests/test-progress.ps1
           ./.github/tests/test-shared.ps1
+
+  tracker-stress:
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Measure progress workbook limits
+        shell: ${{ matrix.shell }}
+        run: ./.github/tests/stress-progress.ps1

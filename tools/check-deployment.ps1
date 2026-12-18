@@ -148,11 +148,11 @@ function Get-Report($path,[bool]$EntryOnly) {
     $generalSource = $source
     if ($customWeekly -and !$pin) { $state = 'CustomRetained'; $source = 'ProjectOverride' }
     $trackers = @(Get-DeclaredTrackers $path $body $EntryOnly)
-    $trackerReview = @($trackers | Where-Object { $_.Status -ne 'Match' }).Count
+    $trackerReview = @($trackers | Where-Object { $_.Status -notin 'Match','ApprovedCustom' }).Count
     $review = $trackerReview -or $VersionStatus -ne 'Current' -or $dependencyReview -or $general -in @('Uninspected','Review','Missing','Custom') -or $state -in @('Review','Missing','Custom') -or ($bridge.Success -and !$SharedActive)
     [pscustomobject]@{
         ProgressWorkbooks=$trackers
-        ProgressStatus=if (!$trackers.Count) { 'NotDeclared' } elseif ($trackerReview) { 'Review' } else { 'Match' }
+        ProgressStatus=if (!$trackers.Count) { 'NotDeclared' } elseif ($trackerReview) { 'Review' } elseif ('ApprovedCustom' -in $trackers.Status) { 'ApprovedCustom' } else { 'Match' }
         ScanMode=if ($EntryOnly) { 'SyncedEntryOnly' } else { 'LocalProject' }
         VersionStatus=$VersionStatus; GeneralSource=$generalSource; FileComparison=$general
         EffectiveStatus=if ($review) { 'Review' } elseif ($general -eq 'Different') { 'Different' } else { 'Expected' }
@@ -228,7 +228,14 @@ if ($Summary) {
         ScanCoverage=if ($incomplete) { 'Partial' } else { 'Complete' }
         DeploymentStatus=if ($baseline.Status -ne 'Match' -or $incomplete -or $review -or $VersionStatus -ne 'Current') { 'Review' } elseif ($differences) { 'Different' } else { 'Expected' }
         ProgressTemplate=$baseline
-        ProgressDifferences=@($progress | Where-Object { $_.Status -eq 'Different' }).Count
+        ProgressApproved=@($progress | Where-Object { $_.Status -eq 'ApprovedCustom' }).Count
+        ProgressDifferences=@($progress | Where-Object { $_.DifferentSheets -gt 0 }).Count
+        ProgressSheets=[pscustomobject]@{
+            Expected=($progress | ForEach-Object { [int]$_.ExpectedSheets } | Measure-Object -Sum).Sum
+            Checked=($progress | ForEach-Object { [int]$_.CheckedSheets } | Measure-Object -Sum).Sum
+            Skipped=($progress | ForEach-Object { [int]$_.SkippedCount } | Measure-Object -Sum).Sum
+            Pending=($progress | ForEach-Object { [int]$_.PendingSheets } | Measure-Object -Sum).Sum
+        }
         ProgressUnverified=@($progress | Where-Object { $_.Status -eq 'Review' }).Count
         Expected=$expected; Different=$different; Confirmed=0
         CustomRetained=@($reports | Where-Object { $_.CustomReport -eq 'CustomRetained' }).Count

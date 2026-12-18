@@ -7,6 +7,8 @@
     - **.github/** — 發布、測試與驗證
 
         - [scripts/publish_releases.py](../.github/scripts/publish_releases.py)
+        - [tests/progress_fixtures.py](../.github/tests/progress_fixtures.py)
+        - [tests/stress-progress.ps1](../.github/tests/stress-progress.ps1)
         - [tests/test-progress.ps1](../.github/tests/test-progress.ps1)
         - [tests/test-shared.ps1](../.github/tests/test-shared.ps1)
         - [tests/test-snapshot.ps1](../.github/tests/test-snapshot.ps1)
