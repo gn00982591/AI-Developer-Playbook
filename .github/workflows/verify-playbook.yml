@@ -56,18 +56,16 @@ jobs:
           done
 
   snapshot:
+    strategy:
+      matrix:
+        shell: [powershell, pwsh]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Windows PowerShell 5.1
-        shell: powershell
-        run: |
-          ./.github/tests/test-snapshot.ps1
-          ./.github/tests/test-shared.ps1
-      - name: PowerShell 7
-        shell: pwsh
+      - name: Verify project and shared installation
+        shell: ${{ matrix.shell }}
         run: |
           ./.github/tests/test-snapshot.ps1
           ./.github/tests/test-shared.ps1

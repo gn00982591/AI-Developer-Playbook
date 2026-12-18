@@ -7,6 +7,7 @@
     - **.github/** — 發布、測試與驗證
 
         - [scripts/publish_releases.py](../.github/scripts/publish_releases.py)
+        - [tests/test-shared.ps1](../.github/tests/test-shared.ps1)
         - [tests/test-snapshot.ps1](../.github/tests/test-snapshot.ps1)
         - [tests/test_playbook.py](../.github/tests/test_playbook.py)
         - [workflows/release.yml](../.github/workflows/release.yml)
@@ -18,6 +19,7 @@
 
         - [core.md](../agents/core.md)
         - [meeting-minutes.md](../agents/meeting-minutes.md)
+        - [update-playbook.md](../agents/update-playbook.md)
         - [weekly-report.md](../agents/weekly-report.md)
         - [project-progress.md](../agents/project-progress.md)
         - [data-access.md](../agents/data-access.md)
@@ -93,7 +95,12 @@
     - **tools/** — 安裝、同步與相容工具
 
         - [apply-preset.ps1](../tools/apply-preset.ps1)
+        - [check-deployment.ps1](../tools/check-deployment.ps1)
         - [install-project.ps1](../tools/install-project.ps1)
+        - [install-shared.ps1](../tools/install-shared.ps1)
+        - [legacy/update-v0.81.md](../tools/legacy/update-v0.81.md)
+        - [register-shared.ps1](../tools/register-shared.ps1)
+        - [update-playbook.ps1](../tools/update-playbook.ps1)
         - [README.md](../tools/README.md)
 
     - [README.md](../README.md)

@@ -27,7 +27,7 @@ if (!(Test-Path -LiteralPath $repo)) {
 }
 $top = Invoke-BookGit rev-parse --show-toplevel
 $branch = Invoke-BookGit branch --show-current
-if ([IO.Path]::GetFullPath($top) -ne $repo -or (Invoke-BookGit remote get-url origin) -notin @($origin,$origin.Substring(0,$origin.Length-4)) -or
+if ([IO.Path]::GetFullPath($top) -ne $repo -or (Invoke-BookGit config --get remote.origin.url) -notin @($origin,$origin.Substring(0,$origin.Length-4)) -or
     $branch -notin @('playbook-release','main') -or (Invoke-BookGit status --porcelain --untracked-files=all)) {
     throw 'Expected clean shared installation on main or playbook-release'
 }
@@ -37,6 +37,8 @@ $target = Invoke-BookGit rev-parse 'FETCH_HEAD^{commit}'
 $refs = @(Invoke-BookGit ls-remote origin "refs/tags/$tag" "refs/tags/$tag^{}")
 if (!$refs.Count -or ($refs[-1] -split '\s+')[0] -ne $target) { throw 'Release tag mismatch' }
 if ($before -ne $target) {
+    $files = @(Invoke-BookGit ls-tree -r --name-only $target)
+    if ('agents/update-playbook.md' -notin $files -or 'tools/register-shared.ps1' -notin $files) { throw 'Release lacks shared installation support' }
     Invoke-BookGit merge-base --is-ancestor HEAD $target
     Invoke-BookGit merge --ff-only $target
 }
