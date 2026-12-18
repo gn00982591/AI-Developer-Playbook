@@ -68,6 +68,10 @@ Playbook 保持獨立 Git Repository。若不將它納入業務專案控版，�
 .agents/AI-Developer-Playbook/
 ```
 
+在已安裝的專案中對 Agent 說「更新 Playbook」，即可更新至 GitHub 最新正式版並唯讀檢查 Snapshot、週報格式及自訂規則。已有共用安裝設定時優先更新共用副本，否則只更新本專案未鎖版的安裝。未設定掃描根目錄時只檢查目前工作區。同步 Snapshot 需另行授權。
+
+新安裝與舊版首次升級請完整執行上方流程，包含 `install-project.ps1`。確認專案 `AGENTS.md` 有一個 `<!-- ai-developer-playbook:update-playbook -->` 入口，在重新載入規則後使用。單獨 git pull 不會補登入口。上方指令跟隨分支，若分支超前正式版，更新指令會保留現況並回報。此入口只適用於載入該專案規則的 Agent，不會改寫電腦全域設定。
+
 Clone 或更新成功後，`install-project.ps1` 會在專案 `AGENTS.md` 登記開發資安、程式註解、規格與工作紀錄、專案進度、專案設定、週報與會議紀錄的入口。新專案以範本建立，既有專案保留原文並補登缺少的入口。舊版範本或下方範例已載入的進度、週報及會議紀錄規則可直接沿用。程式開發任務依[資安索引](security/README.md)載入適用主題。
 
 首次安裝與更新只處理 Playbook 及其規則入口。`.ai-output/` 屬於執行任務時的產物目錄，安裝及更新都跳過：不建立、不掃描、不搬移、不清理。需要保存一次性成果時，依[專案進度規則](../agents/project-progress.md#專案建立與資料歸類)處理。
