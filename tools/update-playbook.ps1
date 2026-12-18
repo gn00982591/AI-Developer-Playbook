@@ -124,7 +124,7 @@ if ($DryRun) {
         $paths = @(foreach ($p in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($roots)))) { [string]$p })
     }
     [pscustomobject]@{DryRun=$true; ScopeConflict=$entry.ScopeConflict; Pending=$pending; LocalHead=$local; Dirty=$dirty; CurrentEntry=$entry.Current; MigrateGlobal=$entry.Migrating; ImportRoots=$import; Scope=$paths; Legacy=$legacyStatus; Candidate=(Split-Path $PSScriptRoot -Parent)}
-    & "$PSScriptRoot/check-deployment.ps1" -ProjectRoot $paths -SharedActive -Summary -VersionStatus Candidate -AllowedModule $AllowedModule
+    & "$PSScriptRoot/check-deployment.ps1" -ProjectRoot $paths -SharedActive -Summary -ScopeConflict $entry.ScopeConflict -VersionStatus Candidate -AllowedModule $AllowedModule
     return
 }
 $log.Legacy = $legacyStatus
@@ -190,7 +190,7 @@ try {
             Dirty=$dirty; GlobalEntry=[bool]$entry.Current; EntryError=$entryError; Missing=$missing
         }
         $versionState = if (!$target -or $dirty -or !$valid -or $missing.Count) { 'Unknown' } elseif ($before -eq $target) { 'Current' } else { 'Outdated' }
-        & (Join-Path $PSScriptRoot 'check-deployment.ps1') -VersionStatus $versionState -AllowedModule $AllowedModule -ProjectRoot $paths -Summary -SharedActive:($entry.Current -and !$entryError -and !$missing.Count -and $valid)
+        & (Join-Path $PSScriptRoot 'check-deployment.ps1') -VersionStatus $versionState -AllowedModule $AllowedModule -ProjectRoot $paths -Summary -ScopeConflict $entry.ScopeConflict -SharedActive:($entry.Current -and !$entryError -and !$missing.Count -and $valid)
         return
     }
     if (!$valid -or $dirty) { throw 'Expected clean shared installation on main or playbook-release' }

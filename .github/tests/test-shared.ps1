@@ -282,6 +282,7 @@ $globalHash = (Get-FileHash $entry).Hash
 $rootsHash = (Get-FileHash $rootFile).Hash
 $conflictPlan = @(& $tool -DryRun)
 $conflictCheck = @(& $tool -Check)
+if ($conflictCheck[-1].ScanCoverage -ne 'Partial' -or $conflictPlan[-1].DeploymentStatus -ne 'Review') { throw 'Conflicting scope counted as complete' }
 if ($conflictPlan[0].ScopeConflict -notcontains $extra -or $conflictCheck[0].GlobalEntry -or $conflictCheck[0].ScopeConflict -notcontains $extra) { throw 'Scope conflict hidden' }
 foreach ($action in 'Update','Register') {
     $blocked = $false

@@ -33,3 +33,9 @@
 - 先讀取 -Check 的 Pending。若有未完成更新，先依 docs/Installation.md 核對原目標、現有檔案、備份及失敗階段，重跑原命令。不要同時改動掃描範圍，也不要重設 Git。檢查與預演只回報，不自行續跑。
 - project-roots.json 為匯入後唯一掃描設定。預設新增，明確取代時才用 -Configure -ReplaceRoots。獨立安裝不得重新加入已切換為共用的入口。
 - 同步入口只讀必要規則。跨專案引用限經核准的單一檔案，以 -AllowedModule 傳入。依本機暫存政策指定 PLAYBOOK_WORK_ROOT。一般、自訂及完整範本三種週報分列版本、檔案、預期來源、實際驗證與待確認項目。不得把 Expected 當作已確認。
+
+### 更新結果驗收
+
+- ScopeConflict 非空時保留 AGENTS.md 與 JSON。列出只在舊設定出現的路徑，確認應保留的目錄後依 docs/Installation.md 增補，再驗證及更新。不得擅自刪除或擴大掃描範圍。
+- 復原後分別說明 RecoveryStatus、TargetVersion、LatestRelease、VersionStatus。FollowUp 表示會繼續一輪更新，採最後一輪的結果。若查不到最新版本，回報 Unknown。
+- 分開回報 UpdateStatus、ScanCoverage、DeploymentStatus 及實際交付驗收。Pending、Different、Expected 合計應等於 Projects。不要把預期生效或已讀完範圍寫成已驗證生效。

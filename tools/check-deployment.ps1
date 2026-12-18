@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([string[]]$ProjectRoot,[switch]$Summary,[switch]$SharedActive,[string]$Preset,[string[]]$AllowedModule,[ValidateSet('Unknown','Current','Outdated','Candidate')][string]$VersionStatus='Unknown')
+param([string[]]$ProjectRoot,[string[]]$ScopeConflict,[switch]$Summary,[switch]$SharedActive,[string]$Preset,[string[]]$AllowedModule,[ValidateSet('Unknown','Current','Outdated','Candidate')][string]$VersionStatus='Unknown')
 . "$PSScriptRoot/playbook-io.ps1"
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
@@ -186,16 +186,16 @@ if ($Summary) {
     $expected = @($reports | Where-Object { $_.EffectiveStatus -eq 'Expected' }).Count
     $different = @($reports | Where-Object { $_.EffectiveStatus -eq 'Different' }).Count
     $differences = @($reports | Where-Object { $_.SnapshotDifferences -or $_.FileComparison -eq 'Different' -or $_.ProjectWeekly -eq 'Different' }).Count
-    $incomplete = $limited -or $issues.Count -or !$reports.Count
+    $incomplete = $ScopeConflict.Count -or $limited -or $issues.Count -or !$reports.Count
     [pscustomobject]@{
         VersionStatus=$VersionStatus
         ScanCoverage=if ($incomplete) { 'Partial' } else { 'Complete' }
         DeploymentStatus=if ($incomplete -or $review -or $VersionStatus -ne 'Current') { 'Review' } elseif ($differences) { 'Different' } else { 'Expected' }
         Expected=$expected; Different=$different; Confirmed=0
         CustomRetained=@($reports | Where-Object { $_.CustomReport -eq 'CustomRetained' }).Count
-        Scope=$ProjectRoot; Projects=$reports.Count; Errors=$issues.ToArray(); Skipped=$issues.Count
+        Scope=$ProjectRoot; ScopeConflict=$ScopeConflict; Projects=$reports.Count; Errors=$issues.ToArray(); Skipped=$issues.Count
         Reviewed=$reports.Count-$review; Pending=$review
         Differences=$differences
-        Coverage=if ($limited -or $issues.Count -or $review -or !$reports.Count) { 'Partial' } else { 'Scanned' }
+        Coverage=if ($incomplete -or $review) { 'Partial' } else { 'Scanned' }
     }
 }

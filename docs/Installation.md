@@ -45,12 +45,16 @@
 
 切換只接受沒有入口或符合標準範本的專案，保留本機副本及 Snapshot。手寫或鎖版規則需先人工確認。入口已為 shared:v2 時可重跑。一般本機檔案的備份位於原檔旁。復原時先比對備份與目前內容，確認後再還原指定檔案。
 
+### 舊設定與 JSON 同時存在
+
+先用 `-DryRun` 或 `-Check` 查看 ScopeConflict。若舊全域 AGENTS.md 列出的根目錄不在既有 project-roots.json，更新與直接註冊均停止，兩份設定保持原樣。確認舊目錄仍應保留時，在共用安裝根目錄執行 `& .\tools\update-playbook.ps1 -Configure -ProjectRoot 'D:\Projects'`，將範例替換為要保留的實際路徑。重新檢查 ScopeConflict 為空且 Scope 涵蓋所有必要目錄後再更新。若舊路徑確定已停用，由設定維護者保留備份後只移除對應的舊宣告，再檢查。不要以空清單或重設 Git 消除衝突。
+
 ### 中斷後安全續跑
 
 寫入操作以 Windows 使用者為單位互斥。另一個更新進行時請等它完成，不要手動刪除狀態檔。唯讀檢查與預演不取得寫入鎖。首次安裝先在獨立目錄確認必要檔案，失敗時保留安裝紀錄中的 Staging 路徑，修正來源後可重跑。
 
 1. 先使用 -Check 查看 Pending 與目前 HEAD，檢查共用 repository 同層的 update-state.json 和 logs/last-update.json。Verified、Scope、Register、Audit 表示最近的檢查點。Complete 表示更新步驟執行完畢，另查 Coverage 是否為 Partial。
-2. 解決檔案鎖定或權限問題後重跑原安裝或更新命令。程式重新核實原標籤與目標提交，核對工作樹、掃描設定及入口後重跑可重複的步驟。原始提交、已完成快轉的提交以外的 HEAD 會阻擋復原。若新版本已發布，先完成舊目標的續跑，再另行更新。不得重設 Git 或刪除復原紀錄強行略過衝突。
+2. 解決檔案鎖定或權限問題後重跑原安裝或更新命令。程式重新核實原標籤與目標提交，核對工作樹、掃描設定及入口後重跑可重複的步驟。原始提交、已完成快轉的提交以外的 HEAD 會阻擋復原。復原後再次核對最新正式標籤與提交。若原目標已落後，先保存復原結果，再自動接續一次完整更新。兩次結果分別寫入歷史，以最後一輪判斷目前版本。若無法確認最新版本，保留復原結果並標示 Unknown，連線恢復後再更新。不得重設 Git 或刪除復原紀錄強行略過衝突。
 3. 若掃描設定被外部編輯，保留兩份內容並比對 Roots 與目前的 project-roots.json。由維護者確認後還原原本的設定檔再續跑，完成後以 -Configure 補入經確認的變更。備份位置記於 Backups。舊版缺少工具時可從已核實的新版安裝包執行。
 4. 寫入先驗證暫存檔，再以同磁碟替換正式檔。同步專案使用 PLAYBOOK_WORK_ROOT 指定同磁碟、非同步的本機工作目錄，預設為 LocalApplicationData 下 AI-Developer-Playbook/work。無合適位置則停止。跨目錄替換不受同步提供者支援時請保留現況。
 
@@ -61,6 +65,9 @@
 VersionStatus 代表版本，FileComparison 比對一般週報，Baseline 表示直接使用中央基準。EffectiveStatus 的 Expected 僅為預期。自訂格式見 CustomReport，完整範本見 TemplateReport 和 Dependencies。三者需按任務分別確認，檔案相同或依賴存在不代表已驗證實際交付。
 
 ### 如何判讀與修復
+
+- UpdateStatus 指本輪執行結果。RecoveryStatus、TargetVersion、LatestRelease 和 VersionStatus 分別記錄復原、原目標、最新正式標籤和版本判定。Restored 不保證已是最新版本。
+- ScanCoverage 只回答有沒有讀完指定範圍。DeploymentStatus 另列 Review、Different 或 Expected。Pending、Different、Expected 為互斥的專案數，合計應等於 Projects。CustomRetained 和 Differences 是可重疊的補充統計，不要重複加總。掃描器不實際產生週報，Confirmed 固定為零，需另行驗收。舊欄位 Coverage 在待確認時保留 Partial。
 
 - Scope 是實際範圍。未設定根目錄、空結果、無法讀取或待確認會列為 Partial。目錄以 AGENTS.md、.git、.ai-rules 或獨立副本辨識。沒有這些標記的普通資料夾不列入統計。跳過 .ai-output、套件目錄及未明確指定的連結目錄。
 - Weekly 依標準入口與檔案內容判斷。Match 只表示與本機基準一致。自訂、鎖版、外部引用或上層覆寫要由 Agent 再確認。Snapshot 比對會還原正常的資安連結轉換，遞迴檢查 security。只有指定 Preset 時才檢查其應有模組是否缺少。
