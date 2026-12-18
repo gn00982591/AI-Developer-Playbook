@@ -93,7 +93,13 @@ function Test-TrackerSheet($Xml,$Strings,$Formats,[string]$Title) {
         $formula = $start + '="' + $key + '"'
         $rule = @($rules | Where-Object { $_.type -eq 'expression' -and ([string]$_.formula).TrimStart('=') -cin @($formula,('$'+$formula)) })
         $rgb = $null
-        if ($rule.Count -eq 1 -and $rule[0].dxfId -match '^\d+
+        if ($rule.Count -eq 1 -and $rule[0].dxfId -match '^\d+$' -and [int]$rule[0].dxfId -lt $Formats.Count) {
+            $rgb = $Formats[[int]$rule[0].dxfId].font.color.rgb
+        }
+        if ($rgb -ne ('FF'+$trackerColors[$key])) {
+            $issues += "Color:$key"
+            $observedColors += [pscustomobject]@{Status=$key; ExpectedRGB=$trackerColors[$key]; ActualARGB=$rgb}
+        }
     }
     $invalid = 0
     foreach ($row in $rows) {
@@ -108,89 +114,6 @@ function Test-TrackerSheet($Xml,$Strings,$Formats,[string]$Title) {
     }
     [pscustomobject]@{Sheet=$Title; ExpectedRange=$scope; LastRow=$last
         InvalidStatusCount=$invalid; ColorDifferences=$observedColors
-        ValidationRanges=@($dv | ForEach-Object { $_.sqref }); ColorRanges=@($cf | ForEach-Object { $_.sqref })
-        Issues=@($issues | Sort-Object -Unique)}
-}
-
-function Get-TrackerSheets([string]$Path) {
-    $zip = [IO.Compression.ZipFile]::OpenRead($Path)
-    try {
-        if ($zip.Entries.Count -gt 1024 -or ($zip.Entries | Measure-Object Length -Sum).Sum -gt 67108864) { throw 'Workbook exceeds audit limits' }
-        $names = @{}
-        foreach ($part in $zip.Entries) {
-            if ($names[$part.FullName]) { throw 'Duplicate workbook part' }
-            $names[$part.FullName] = $true
-        }
-        $book = Read-TrackerXml $zip 'xl/workbook.xml'
-        $rels = Read-TrackerXml $zip 'xl/_rels/workbook.xml.rels'
-        $styles = Read-TrackerXml $zip 'xl/styles.xml'
-        $formats = $styles.SelectNodes('//*[local-name()="dxfs"]/*[local-name()="dxf"]')
-        $strings = @()
-        if ($zip.GetEntry('xl/sharedStrings.xml')) {
-            $sst = Read-TrackerXml $zip 'xl/sharedStrings.xml'
-            $strings = @($sst.SelectNodes('//*[local-name()="si"]') | ForEach-Object { $_.InnerText })
-        }
-        foreach ($sheet in $book.SelectNodes('//*[local-name()="sheets"]/*[local-name()="sheet"]')) {
-            $rid = $sheet.GetAttribute('id','http://schemas.openxmlformats.org/officeDocument/2006/relationships')
-            $link = @($rels.Relationships.Relationship | Where-Object { $_.Id -ceq $rid })
-            if (!$rid -or $link.Count -ne 1 -or $link[0].TargetMode -eq 'External') { throw 'Invalid sheet link' }
-            if ($link[0].Type -like '*/chartsheet') { continue }
-            $target = $link[0].Target -replace '^/xl/',''
-            if ($target -notmatch '^worksheets/[^/\\:]+\.xml$') { throw 'Unsupported worksheet location' }
-            $xml = Read-TrackerXml $zip "xl/$target"
-            Test-TrackerSheet $xml $strings $formats $sheet.GetAttribute('name')
-        }
-    } finally { $zip.Dispose() }
-}
-
-function Get-TrackerAudit([string]$Root,[string]$Relative) {
-    $report = [ordered]@{File=$Relative; Status='Review'; Reason='UnsafePath'; Sheets=@()}
-    try {
-        if ($Relative -notmatch '\.xlsx$' -or $Relative -match '[:*?]|(^|[\\/])\.\.([\\/]|$)' -or [IO.Path]::IsPathRooted($Relative)) { return [pscustomobject]$report }
-        $basePath = [IO.Path]::GetFullPath($Root).TrimEnd('\')+'\'
-        $full = [IO.Path]::GetFullPath([IO.Path]::Combine($basePath,$Relative))
-        if (!$full.StartsWith($basePath,[StringComparison]::OrdinalIgnoreCase) -or (Get-BookPathKind $full) -eq 'Blocked') { return [pscustomobject]$report }
-        $report.Reason = 'MissingOrUnavailable'
-        $fileInfo = Get-Item -LiteralPath $full -Force -ErrorAction Stop
-        if ($fileInfo.PSIsContainer -or $fileInfo.Length -gt 67108864) { return [pscustomobject]$report }
-        $report.Reason = 'UnreadableOrInvalid'
-        $report.Sheets = @(Get-TrackerSheets $full)
-        $report.Reason = 'NoStatusHeader'
-        if ($report.Sheets.Count) {
-            $report.Reason = ''
-            $report.Status = if (@($report.Sheets | Where-Object { $_.Issues.Count }).Count) { 'Different' } else { 'Match' }
-        }
-    } catch { Write-Verbose "Workbook audit: $_" }
-    [pscustomobject]$report
-}
-
-function Get-DeclaredTrackers([string]$Root,[string]$Text,[bool]$EntryOnly) {
-    # Only inspect local project declarations. No wildcard search or external paths.
-    $files = @(foreach ($m in [regex]::Matches($Text,'(?im)^\s*<!--\s*playbook-progress:\s*(.+?)\s*-->\s*$')) { $m.Groups[1].Value.Trim() }
-        foreach ($m in [regex]::Matches($Text,'(?i)\[[^\]\r\n]*(?:主管進度表|專案進度|進度追蹤表|Project Tracker)[^\]\r\n]*\]\(<?([^>\r\n]+?\.xlsx)>?\)')) {
-            $m.Groups[1].Value
-        })
-    foreach ($file in $files | Sort-Object -Unique) {
-        if ($EntryOnly) { [pscustomobject]@{File=$file;Status='Review';Reason='SyncedEntryOnly';Sheets=@()} }
-        else { Get-TrackerAudit $Root $file }
-    }
-}
- -and [int]$rule[0].dxfId -lt $Formats.Count) {
-            $rgb = $Formats[[int]$rule[0].dxfId].font.color.rgb
-        }
-        if ($rgb -ne ('FF'+$trackerColors[$key])) {
-            $issues += "Color:$key"
-            $observedColors += [pscustomobject]@{Status=$key; ExpectedRGB=$trackerColors[$key]; ActualARGB=$rgb}
-        }
-    }
-    foreach ($row in $rows) {
-        if ([int]$row.r -lt $first) { continue }
-        $cell = $row.SelectSingleNode('./*[local-name()="c" and @r="' + $col + $row.r + '"]')
-        if (!$cell) { continue }
-        $value = Get-TrackerText $cell $Strings
-        if ($cell.f -or ($value -and $value -cnotin $trackerColors.Keys)) { $issues += "StatusValue:$($cell.r)"; break }
-    }
-    [pscustomobject]@{Sheet=$Title; ExpectedRange=$scope; LastRow=$last
         ValidationRanges=@($dv | ForEach-Object { $_.sqref }); ColorRanges=@($cf | ForEach-Object { $_.sqref })
         Issues=@($issues | Sort-Object -Unique)}
 }
