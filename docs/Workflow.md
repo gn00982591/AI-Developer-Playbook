@@ -320,6 +320,10 @@ flowchart TD
     Diff -->|可安全修正| Fix["修正內容並還原誤改欄位"]
     Fix -->|重存及完整重驗| Save
     Diff -->|依據不足| Missing
+    Block -.-> Split["若同時委託進度，另判斷能否先交付已驗證的進度文件，週報保持待驗"]
+    Retry -.-> Split
+    Pending -.-> Split
+    Diff -.-> Split
     Missing -->|轉入缺件分支，同步判斷進度能否先交付| Review
 ```
 
