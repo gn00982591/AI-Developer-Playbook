@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.80 - 2026-12-18
+
+## What's Changed
+* 明確指定英文支援週報的 Ticket 首行與逐日格式 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/29
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.79...v0.80
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.80)
+
 ## v0.79 - 2026-12-18
 
 ## What's Changed
