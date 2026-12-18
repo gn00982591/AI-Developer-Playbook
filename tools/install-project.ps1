@@ -54,7 +54,7 @@ if (-not (Test-Path -LiteralPath $ProjectAgents)) {
         $Newline = "`n"
     }
 
-    $Workflows = @('security-workflow', 'code-comments', 'document-maintenance', 'project-progress', 'project-setup', 'main-specs') + $ReportWorkflows
+    $Workflows = @('update-playbook', 'security-workflow', 'code-comments', 'document-maintenance', 'project-progress', 'project-setup', 'main-specs') + $ReportWorkflows
     $Entries = foreach ($Workflow in $Workflows) {
         # Older templates and documented manual entries already load this rule.
         if ($Workflow -eq 'project-progress' -and
