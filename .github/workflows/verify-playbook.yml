@@ -57,6 +57,7 @@ jobs:
 
   snapshot:
     strategy:
+      fail-fast: false
       matrix:
         shell: [powershell, pwsh]
     runs-on: windows-latest

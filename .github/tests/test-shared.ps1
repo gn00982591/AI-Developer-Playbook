@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $root = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
 $project = Join-Path $root 'A'
 $book = Join-Path $project '.agents/AI-Developer-Playbook'
@@ -30,26 +30,84 @@ $fixture = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
 $shared = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'AI-Developer-Playbook'
 if (!$env:GITHUB_ACTIONS -or (Test-Path -LiteralPath $shared)) { throw 'Requires clean GitHub runner' }
 git init -q $fixture
-foreach ($dir in 'tools','templates','agents') { Copy-Item $dir $fixture -Recurse }
+foreach ($dir in 'tools','templates','agents','docs','presets') { Copy-Item $dir $fixture -Recurse }
 git -C $fixture add -A
 git -C $fixture -c user.name=fixture -c user.email=test@example.com commit -qm first
 git -C $fixture tag v1.0
 git -C $fixture -c user.name=fixture -c user.email=test@example.com commit --allow-empty -qm next
 git -C $fixture tag v1.1
+git -C $fixture rm -q agents/weekly-report.md
+git -C $fixture -c user.name=fixture -c user.email=test@example.com commit -qm incomplete
+git -C $fixture tag v1.2
 $env:GIT_CONFIG_COUNT = '1'
 $env:GIT_CONFIG_KEY_0 = 'url.' + $fixture.Replace('\','/') + '.insteadOf'
 $env:GIT_CONFIG_VALUE_0 = 'https://github.com/gn00982591/AI-Developer-Playbook.git'
-$env:CODEX_HOME = $homeDir
+$env:CODEX_HOME = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+$entry = Join-Path $env:CODEX_HOME 'AGENTS.md'
 $version = 'v1.0'
 function Invoke-RestMethod { [pscustomobject]@{tag_name=$version} }
 & ./tools/install-shared.ps1 -ProjectRoot $root
 $checkout = Join-Path $shared 'repository'
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.0)) { throw 'Install' }
+$daily = [IO.File]::ReadAllText($entry)
+if (!$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v2')) { throw 'Missing everyday defaults' }
+$legacy = [IO.File]::ReadAllText("$checkout/tools/legacy/global-v1.md").Replace('{repository}',$checkout)
+[IO.File]::WriteAllText($entry,"# Personal`n$legacy`n# Retain this")
 $version = 'v1.1'
 & "$checkout/tools/update-playbook.ps1"
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.1)) { throw 'Upgrade' }
 $again = @(& "$checkout/tools/update-playbook.ps1" | Where-Object { $_.Project })
 if ($again.Count -ne 2) { throw 'Already current scan' }
+$after = [IO.File]::ReadAllText($entry)
+if (!$after.Contains('# Personal') -or !$after.Contains('# Retain this') -or $after.Contains('### 更新共用') -or !(Get-ChildItem $env:CODEX_HOME -Filter '*.bak')) { throw 'Legacy migration' }
+$tool = "$checkout/tools/update-playbook.ps1"
+$stamp = (Get-Item "$shared/logs/last-update.json").LastWriteTimeUtc
+$health = @(& $tool -Check)
+if (!$health[0].GlobalEntry -or !$health[0].Current -or $health[0].Dirty -or $health[0].Missing.Count) { throw 'Health' }
+if ((Get-Item "$shared/logs/last-update.json").LastWriteTimeUtc -ne $stamp -or [IO.File]::ReadAllText($entry) -cne $after) { throw 'Check modified files' }
+$version = 'v1.2'
+$failed = $false
+try { & $tool } catch { $failed = $true }
+if (!$failed -or (git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.1)) { throw 'Bad release advanced' }
+$history = [IO.File]::ReadAllText("$shared/logs/last-update.json") | ConvertFrom-Json
+if ($history.Result -ne 'Failed' -or $history.Stage -ne 'Verify release') { throw 'Missing failure history' }
+$version = 'v1.1'
+$conflict = "# 更新 Playbook`nCustom"
+[IO.File]::WriteAllText($entry,$conflict)
+$failed = $false
+try { & $tool } catch { $failed = $_.Exception.Message -like 'Conflicting*' }
+if (!$failed -or [IO.File]::ReadAllText($entry) -cne $conflict) { throw 'Custom rules overwritten' }
+[IO.File]::WriteAllText($entry,$after)
+$convert = "$checkout/tools/install-project.ps1"
+$failed = $false
+try { & $convert -UseShared -ProjectPath $project } catch { $failed = $_.Exception.Message -like 'Custom project*' }
+if (!$failed -or [IO.File]::ReadAllText($file) -cne $first) { throw 'Custom project modified' }
+Copy-Item "$checkout/templates/AGENTS.md" $file -Force
+& $convert -UseShared -ProjectPath $project
+& $convert -UseShared -ProjectPath $project
+if (!(Test-Path "$book/tools") -or !(Get-ChildItem $project -Filter '*.bak')) { throw 'Switch lost original' }
+$second = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+[void][IO.Directory]::CreateDirectory("$second/new/.git")
+& $tool -Configure -ProjectRoot $root,$second,$root
+$audit = @(& $tool -Check)
+if ($audit[-1].Projects -ne 3 -or $audit[-1].Scope.Count -ne 2 -or $audit[-1].Skipped) { throw 'Scope maintenance' }
+if (@($audit | Where-Object { $_.EffectiveSource -eq 'Shared' -and $_.Weekly -eq 'Match' }).Count -ne 2) { throw 'Shared routing' }
+$scan = "$checkout/tools/check-deployment.ps1"
+$partial = @(& $scan -SharedActive -ProjectRoot "$root/missing",$second -Summary)
+if ($partial[-1].Skipped -ne 1 -or $partial[-1].Projects -ne 1 -or $partial[-1].Coverage -ne 'Partial') { throw 'Incomplete scan' }
+$snapshot = "$root/B/.ai-rules"
+Copy-Item "$checkout/docs/security" "$snapshot/security" -Recurse
+$raw = [IO.File]::ReadAllText("$checkout/agents/weekly-report.md")
+[IO.File]::WriteAllText("$snapshot/weekly-report.md",$raw.Replace('](../docs/security/','](security/'))
+$one = @(& $scan -SharedActive -ProjectRoot "$root/B")
+if ($one[0].Weekly -ne 'Match' -or $one[0].SnapshotDifferences) { throw 'Snapshot false positive' }
+[IO.File]::AppendAllText("$snapshot/security/README.md",'change')
+$one = @(& $scan -SharedActive -ProjectRoot "$root/B" -Preset bug-fix)
+if ($one[0].SnapshotDifferences -notmatch 'security/README.md=Different' -or $one[0].SnapshotDifferences -notmatch '=Missing') { throw 'Missing nested or preset differences' }
+function Invoke-RestMethod { throw 'Offline fixture' }
+$offline = @(& $tool -Check)
+if (!$offline[0].RemoteError -or $offline[-1].Projects -ne 3) { throw 'Offline inspection' }
+function Invoke-RestMethod { [pscustomobject]@{tag_name=$version} }
 [IO.File]::WriteAllText("$checkout/untracked.txt",'keep')
 $blocked = $false
 try { & "$checkout/tools/update-playbook.ps1" } catch { $blocked = $_.Exception.Message -like 'Expected clean*' }
