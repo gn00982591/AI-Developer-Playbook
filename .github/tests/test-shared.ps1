@@ -117,8 +117,8 @@ $pinned = @(& $scan -SharedActive -ProjectRoot "$root/B")
 if ($pinned[0].Mode -ne 'Pinned' -or $pinned[0].Weekly -ne 'Review') { throw 'Pinned project incorrectly classified' }
 # Synthetic management and development bridges. No customer files or identifiers.
 $sample = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
-$manage = "$sample/management"
-$dev = "$sample/code"
+$manage = Join-Path $sample 'management'
+$dev = Join-Path $sample 'code'
 $skill = "$env:CODEX_HOME/skills/artifact-template-demo"
 foreach ($dir in $manage,$dev,$skill) { [void][IO.Directory]::CreateDirectory($dir) }
 $legacyBlock = @'
@@ -156,7 +156,7 @@ $logHash = (Get-FileHash "$shared/logs/last-update.json").Hash
 $preview = @(& $tool -DryRun -ProjectRoot $manage,$dev)
 if (!$preview[0].DryRun -or $preview[-1].Projects -ne 2) { throw 'Preview scope' }
 $previewProject = @($preview | Where-Object { $_.Project -eq $manage })
-if ($previewProject.Count -ne 1 -or $previewProject[0].Bridge -ne 'v2') { throw 'Missing migrated project' }
+if ($previewProject.Count -ne 1 -or $previewProject[0].Bridge -ne 'v2') { throw "Missing migrated project: $($preview | ConvertTo-Json -Depth 4)" }
 if ((Get-FileHash $entry).Hash -ne $beforePreview -or (Get-FileHash "$shared/logs/last-update.json").Hash -ne $logHash) { throw 'Unsafe preview' }
 & {
     $null = . $scan -ProjectRoot $manage -SharedActive
