@@ -52,6 +52,11 @@ function Invoke-RestMethod { [pscustomobject]@{tag_name=$version} }
 [IO.File]::WriteAllText($entry,"本機指定的專案根目錄為 $root。")
 $plan = @(& ./tools/install-shared.ps1 -DryRun)
 if ($plan[0].ImportRoots -notcontains $root -or (Test-Path $shared)) { throw 'Import preview' }
+$version = 'v1.2'
+$rejected = $false
+try { & ./tools/install-shared.ps1 } catch { $rejected = $true }
+if (!$rejected -or (Test-Path "$shared/repository") -or (Test-Path "$shared/project-roots.json")) { throw 'Incomplete installation published' }
+$version = 'v1.0'
 & ./tools/install-shared.ps1
 if ((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$shared/project-roots.json"))) -notcontains $root) { throw 'Import failed' }
 $checkout = Join-Path $shared 'repository'
@@ -70,6 +75,15 @@ try { & "$checkout/tools/update-playbook.ps1" } catch { $failed = $true } finall
 $stateFile = "$shared/update-state.json"
 $state = [IO.File]::ReadAllText($stateFile) | ConvertFrom-Json
 if (!$failed -or $state.Stage -ne 'Register' -or $state.Actual -ne (git -C $fixture rev-parse v1.1) -or (Get-FileHash $entry).Hash -ne $beforeFault) { throw 'Failed entry replacement lost the original or checkpoint' }
+# A human edits the root list while recovery is pending.
+$rootFile = "$shared/project-roots.json"
+$oldScope = [IO.File]::ReadAllBytes($rootFile)
+[IO.File]::AppendAllText($rootFile,' ')
+$scopeEdit = (Get-FileHash $rootFile).Hash
+$failed = $false
+try { & "$checkout/tools/update-playbook.ps1" } catch { $failed = $_.Exception.Message -like 'Project scope changed*' }
+if (!$failed -or (Get-FileHash $rootFile).Hash -ne $scopeEdit) { throw 'Concurrent scope change overwritten' }
+[IO.File]::WriteAllBytes($rootFile,$oldScope)
 $version = 'v1.0'
 $failed = $false
 try { & "$checkout/tools/update-playbook.ps1" } catch { $failed = $_.Exception.Message -like 'Recovery target*' }
@@ -183,6 +197,7 @@ if ((Get-FileHash $entry).Hash -ne $beforePreview -or (Get-FileHash "$shared/log
     $node.LinkType = 'Junction'
     if (Test-LocalItem $node) { throw 'Linked directory accepted' }
 }
+. "$checkout/tools/playbook-io.ps1"
 # Inventory all files, hidden git state and empty directories across both dry runs.
 function Get-Inventory {
     foreach ($tree in $shared,$env:CODEX_HOME,$sample,$root,$second) {
@@ -193,6 +208,9 @@ function Get-Inventory {
     }
 }
 $startTree = @(Get-Inventory)
+$refused = $false
+try { Save-BookText $entry 'not applied' -Expected 'stale version' -Backup } catch { $refused = $_.Exception.Message -like 'Concurrent change*' }
+if (!$refused) { throw 'External edit not protected' }
 $null = & $tool -DryRun -ProjectRoot $manage,$root -AllowedModule (Join-Path $sample 'sample.md')
 $null = & $convert -MigrateEntry -DryRun -ProjectPath $dev
 $null = & $tool -Check

@@ -12,6 +12,11 @@ $roots = Join-Path $base 'project-roots.json'
 if ($ReplaceRoots -and !$Configure) { throw 'ReplaceRoots requires Configure' }
 if ((Get-BookPathKind $base) -ne 'Local') { throw 'Shared state must be local' }
 $stateFile = Join-Path $base 'update-state.json'
+function Get-ScopeHash {
+    if (!(Test-Path -LiteralPath $roots)) { return 'Absent' }
+    return (Get-FileHash -LiteralPath $roots -Algorithm SHA256).Hash
+}
+$BookBackupPaths = [Collections.Generic.List[string]]::new()
 $pending = $null
 if (Test-Path -LiteralPath $stateFile) {
     $pending = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($stateFile))
@@ -61,10 +66,16 @@ if (Test-Path -LiteralPath $roots) {
 }
 if ($pending -and !$Check) {
     if ($pending.Home -ne $homeDir -or $pending.Target -notmatch '^[0-9a-f]{40}$') { throw 'Unexpected recovery context' }
+    if ($pending.Release -notmatch '^v[0-9]+(\.[0-9]+)+\z' -or $pending.Stage -notin 'Verified','Scope','Register','Audit') { throw 'Invalid recovery metadata' }
+    if ((Get-ScopeHash) -ne $pending.ScopeHash) {
+        $alreadySaved = $pending.Stage -eq 'Scope' -and $pending.SaveScope -and $originalRoots -ceq (ConvertTo-Json -InputObject @($pending.Roots))
+        if (!$alreadySaved) { throw 'Project scope changed during interrupted update. Compare with update-state.json before retry.' }
+    }
+    foreach ($priorBackup in $pending.Backups) { $BookBackupPaths.Add($priorBackup) }
     $paths = @($pending.Roots)
 }
 function Save-Checkpoint([string]$Step) {
-    $record = [ordered]@{Stage=$Step; Before=$before; Target=$target; Release=$tag; Home=$homeDir; Roots=$paths; SaveScope=$persist; Actual=(Invoke-BookGit rev-parse HEAD)}
+    $record = [ordered]@{Stage=$Step; Before=$before; Target=$target; Release=$tag; Home=$homeDir; Roots=$paths; SaveScope=$persist; ScopeHash=(Get-ScopeHash); Backups=$BookBackupPaths.ToArray(); Actual=(Invoke-BookGit rev-parse HEAD)}
     Save-BookText $stateFile (ConvertTo-Json -InputObject $record -Depth 6)
 }
 function Get-LegacyStatus {
@@ -139,9 +150,18 @@ try {
         if (!$Install) { throw 'Run install-shared.ps1 first' }
         $stage = 'Clone'
         [void][IO.Directory]::CreateDirectory($base)
-        git clone --branch $tag --single-branch $origin $repo
+        $staging = Join-Path $base "install-$([guid]::NewGuid())"
+        $log.Staging = $staging
+        git clone --branch $tag --single-branch $origin $staging
         if ($LASTEXITCODE) { throw 'Clone failed' }
-        Invoke-BookGit switch -c playbook-release
+        $head = git -C $staging rev-parse HEAD
+        if ($LASTEXITCODE -or $head -ne $target) { throw 'Clone release mismatch' }
+        foreach ($file in $required) {
+            if (![IO.File]::ReadAllText((Join-Path $staging $file)).Trim()) { throw "Incomplete install: $file" }
+        }
+        git -C $staging switch -c playbook-release
+        if ($LASTEXITCODE) { throw 'Cannot prepare release branch' }
+        [IO.Directory]::Move($staging,$repo)
     }
     $top = Invoke-BookGit rev-parse --show-toplevel
     $branch = Invoke-BookGit branch --show-current
@@ -210,6 +230,7 @@ try {
     throw
 } finally {
     if (!$Check -and (Test-Path -LiteralPath $base)) {
+        $log.Backups = $BookBackupPaths.ToArray()
         $log.Stage = $stage
         $log.Before = $before
         $log.Target = $target

@@ -27,3 +27,9 @@
 - 升級預演執行候選版 tools/install-shared.ps1 -DryRun。專案入口另以 tools/install-project.ps1 -MigrateEntry -DryRun -ProjectPath 指定路徑預演。不得將預演當成修改授權。
 - 既有 shared-playbook:v1 或 v2 保留專案本文及外部模組優先順序。勿以 -UseShared 取代自訂專案。管理與開發工作區分列，舊目錄、歷史提交及入口對固定版本的說明不等於鎖版。遇其他版本指示仍須讀取上下文。
 - 專案週報例外僅適用明確指定的交付類型。一般週報、專案自訂簡報及完整範本分開驗證。依管理區塊核對相對模組與 Skills 的 SKILL.md、artifact-template.json、reference；缺少時列出來源與處理人，不得以共用模組冒充。同步專案僅核對明確指定且可用的本機入口，不強制下載。
+
+### 復原優先順序
+
+- 先讀取 -Check 的 Pending。若有未完成更新，先依 docs/Installation.md 核對原目標、現有檔案、備份及失敗階段，重跑原命令。不要同時改動掃描範圍，也不要重設 Git。檢查與預演只回報，不自行續跑。
+- project-roots.json 為匯入後唯一掃描設定。預設新增，明確取代時才用 -Configure -ReplaceRoots。獨立安裝不得重新加入已切換為共用的入口。
+- 同步入口只讀必要規則。跨專案引用限經核准的單一檔案，以 -AllowedModule 傳入。依本機暫存政策指定 PLAYBOOK_WORK_ROOT。一般、自訂及完整範本三種週報分列版本、檔案、預期來源、實際驗證與待確認項目。不得把 Expected 當作已確認。

@@ -20,8 +20,8 @@
 & .\tools\install-project.ps1 -MigrateEntry -DryRun -ProjectPath 'D:\Work\Example'
 ```
 
-- 尚無 project-roots.json 時，辨識全域 AGENTS.md 的「本機指定的專案根目錄為 D:\Projects。」格式。首次安裝會合併傳入的目錄並去重。確定納入所有必要專案後才安裝。已有 JSON 使用 -Configure 明確維護，保留舊文字。
-- 舊 shared-playbook:v1 可繼續使用。僅在明確授權遷移指定專案後，第二條命令才可移除 -DryRun。備份後僅更新唯一完整的管理區塊，保留原來的相對路徑及例外，不取代專案本文。同步資料夾的備份也可能被同步，應先確認目的地。
+- 尚無 project-roots.json 時，辨識全域 AGENTS.md 的「本機指定的專案根目錄為 D:\Projects。」格式。首次安裝會合併傳入的目錄並去重。確定納入所有必要專案後才安裝。成功匯入後，標準舊文字改為引用 project-roots.json。-Configure 預設新增並去重，只有明確指定 -ReplaceRoots 才完整取代。
+- 舊 shared-playbook:v1 可繼續使用。僅在明確授權遷移指定專案後，第二條命令才可移除 -DryRun。備份後僅更新唯一完整的管理區塊，保留原來的相對路徑及例外，不取代專案本文。同步專案請先確認同磁碟的非同步備份位置，詳見下方復原說明。
 - 明確指定已釘選且可離線讀取的同步專案根目錄。僅在該層辨識專案並讀取必要的本地規則及引用，不巡覽子專案。連結、離線或須下載的入口應標記待確認。不要以整個同步磁碟為範圍。
 - Bridge 表示入口版本，Workspace 區分開發與管理。HistoricalReference 和 LegacyPath 是檢查線索。CustomRetained 保留專案自訂週報，仍要按任務判讀適用範圍。Dependencies 列出箭頭對應的相對模組及 artifact-template 系列 Skill。Present 僅代表檔案存在且有內容，不保證格式或權限完整。
 - LegacyRunner、LegacySchedule 只做偵測。ReviewEnabled 需核對既有排程，Unknown 表示無法查證。工具不會啟停或刪除排程。
@@ -35,7 +35,7 @@
 ```powershell
 & .\tools\update-playbook.ps1 -Check
 & .\tools\update-playbook.ps1
-# 覆蓋掃描清單，請列出所有要保留的專案父目錄
+# 新增掃描根目錄，僅在明確移除舊範圍時加上 -ReplaceRoots
 & .\tools\update-playbook.ps1 -Configure -ProjectRoot 'D:\Projects','E:\Work'
 # 只在確認該專案使用此 Preset 時檢查應有檔案
 & .\tools\check-deployment.ps1 -ProjectRoot 'D:\Projects\A' -Preset bug-fix -SharedActive -Summary
@@ -43,7 +43,22 @@
 & .\tools\install-project.ps1 -ProjectPath 'D:\Projects\A' -UseShared
 ```
 
-切換只接受沒有入口或符合標準範本的專案，保留本機副本及 Snapshot。手寫或鎖版規則需先人工確認。入口已為 shared:v2 時可重跑。備份在原檔旁的 .bak。復原時先比對備份與目前內容，確認後再還原指定檔案。
+切換只接受沒有入口或符合標準範本的專案，保留本機副本及 Snapshot。手寫或鎖版規則需先人工確認。入口已為 shared:v2 時可重跑。一般本機檔案的備份位於原檔旁。復原時先比對備份與目前內容，確認後再還原指定檔案。
+
+### 中斷後安全續跑
+
+寫入操作以 Windows 使用者為單位互斥。另一個更新進行時請等它完成，不要手動刪除狀態檔。唯讀檢查與預演不取得寫入鎖。首次安裝先在獨立目錄確認必要檔案，失敗時保留安裝紀錄中的 Staging 路徑，修正來源後可重跑。
+
+1. 先使用 -Check 查看 Pending 與目前 HEAD，檢查共用 repository 同層的 update-state.json 和 logs/last-update.json。Verified、Scope、Register、Audit 表示最近的檢查點。Complete 表示更新步驟執行完畢，另查 Coverage 是否為 Partial。
+2. 解決檔案鎖定或權限問題後重跑原安裝或更新命令。程式重新核實原標籤與目標提交，核對工作樹、掃描設定及入口後重跑可重複的步驟。原始提交、已完成快轉的提交以外的 HEAD 會阻擋復原。若新版本已發布，先完成舊目標的續跑，再另行更新。不得重設 Git 或刪除復原紀錄強行略過衝突。
+3. 若掃描設定被外部編輯，保留兩份內容並比對 Roots 與目前的 project-roots.json。由維護者確認後還原原本的設定檔再續跑，完成後以 -Configure 補入經確認的變更。備份位置記於 Backups。舊版缺少工具時可從已核實的新版安裝包執行。
+4. 寫入先驗證暫存檔，再以同磁碟替換正式檔。同步專案使用 PLAYBOOK_WORK_ROOT 指定同磁碟、非同步的本機工作目錄，預設為 LocalApplicationData 下 AI-Developer-Playbook/work。無合適位置則停止。跨目錄替換不受同步提供者支援時請保留現況。
+
+### 掃描與交付類型
+
+明確指定的同步入口採 SyncedEntryOnly，不進入子專案、獨立副本或 Snapshot 子樹。存在的快照標記 Uninspected。模組引用超出專案時，僅可將已核准的單一檔案完整路徑傳給 -AllowedModule，支援路徑陣列。每次執行分別授權，目錄連結及離線父目錄會阻擋存取。
+
+VersionStatus 代表版本，FileComparison 比對一般週報，Baseline 表示直接使用中央基準。EffectiveStatus 的 Expected 僅為預期。自訂格式見 CustomReport，完整範本見 TemplateReport 和 Dependencies。三者需按任務分別確認，檔案相同或依賴存在不代表已驗證實際交付。
 
 ### 如何判讀與修復
 

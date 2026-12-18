@@ -64,7 +64,9 @@ function Save-BookText {
         }
         if ([IO.File]::ReadAllText($Path,$Encoding) -cne $Text) { throw "Verify $Path against $bak before retry" }
         if ([IO.File]::Exists($bak)) {
-            if ($Backup) { Write-Information "Backup: $bak" -InformationAction Continue }
+            if ($Backup) {
+                if (Get-Variable BookBackupPaths -ErrorAction SilentlyContinue) { $BookBackupPaths.Add($bak) }
+                Write-Information "Backup: $bak" -InformationAction Continue }
             else { [IO.File]::Delete($bak) }
         }
     } finally { if ([IO.File]::Exists($tmp)) { [IO.File]::Delete($tmp) } }
