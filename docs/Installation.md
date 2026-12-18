@@ -11,6 +11,32 @@
 
 專案獨立安裝仍可按下方流程操作。v0.81 原始更新區塊在重跑專案安裝時轉為中央引用，自訂內容保留。共用更新不覆寫專案。檢查報告的 Missing 表示該層沒有檔案，Different 表示內容不同，實際採用來源須依 [中央更新規則](../agents/update-playbook.md) 核對。
 
+### 共用安裝驗收與維護
+
+1. 新電腦先安裝 Git（需支援 git switch），使用 Windows PowerShell 5.1 或 PowerShell 7。選擇共用安裝後，不需要再執行下方獨立安裝。對沒有 AGENTS.md 的新專案，v2 全域入口會指向共用範本。請在新對話詢問「本專案週報及進度規則從哪裡載入？」確認實際路徑。
+2. 舊電腦從新版解壓目錄執行相同安裝命令。沿用既有乾淨 main 或 playbook-release，保留原本指定的專案父目錄。舊全域六點標準條文或舊版受管入口會備份並遷移。手寫衝突或不完整標記會阻擋註冊，請比對錯誤中的檔案，保留個人條文並確認唯一維護入口。專案獨立入口另以 install-project.ps1 更新。
+3. 共用安裝完成後，以下命令都從共用 repository 根目錄執行。日常更新只允許快轉。檢查不寫紀錄，無法連線時仍會顯示本機檢查結果。請核對 RemoteError、Current、ValidCheckout、Dirty、Missing、GlobalEntry 與 EntryError。即使 Current 為真，也要檢查部署報告。
+
+```powershell
+& .\tools\update-playbook.ps1 -Check
+& .\tools\update-playbook.ps1
+# 覆蓋掃描清單，請列出所有要保留的專案父目錄
+& .\tools\update-playbook.ps1 -Configure -ProjectRoot 'D:\Projects','E:\Work'
+# 只在確認該專案使用此 Preset 時檢查應有檔案
+& .\tools\check-deployment.ps1 -ProjectRoot 'D:\Projects\A' -Preset bug-fix -SharedActive -Summary
+# 僅在已指定切換此專案時使用
+& .\tools\install-project.ps1 -ProjectPath 'D:\Projects\A' -UseShared
+```
+
+切換只接受沒有入口或符合標準範本的專案，保留本機副本及 Snapshot。手寫或鎖版規則需先人工確認。入口已為 shared:v2 時可重跑。備份在原檔旁的 .bak。復原時先比對備份與目前內容，確認後再還原指定檔案。
+
+### 如何判讀與修復
+
+- Scope 是實際範圍。未設定根目錄、空結果、無法讀取或待確認會列為 Partial。目錄以 AGENTS.md、.git、.ai-rules 或獨立副本辨識。沒有這些標記的普通資料夾不列入統計。跳過 .ai-output、套件目錄和連結目錄。
+- Weekly 依標準入口與檔案內容判斷。Match 只表示與本機基準一致。自訂、鎖版、外部引用或上層覆寫要由 Agent 再確認。Snapshot 比對會還原正常的資安連結轉換，遞迴檢查 security。只有指定 Preset 時才檢查其應有模組是否缺少。
+- 更新或設定後查閱 repository 同層 logs/last-update.json 及各次 JSON。紀錄含本機路徑，請留在本機。失敗先查看 Stage、Before、Target、Error。Git 已快轉但入口更新失敗時，解決寫入或條文衝突後重新執行安裝命令，無須重設 Git。若工作樹不乾淨、來源不符或分歧，先保留現況交由維護者處理。
+- 入口遺失時，可從已核實的共用 repository 執行 tools/register-shared.ps1 -CodexHome 並指定 Codex 實際設定目錄。修復後另開對話重新檢查。
+
 本文件只負責 **AI Developer Playbook 的安裝與導入**。
 
 完成本文件後，再閱讀：[`docs/Usage.md`](./Usage.md)。

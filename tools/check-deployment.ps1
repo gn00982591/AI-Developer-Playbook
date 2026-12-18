@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $repo = Split-Path $PSScriptRoot -Parent
 $config = Join-Path (Split-Path $repo -Parent) 'project-roots.json'
 if (!$ProjectRoot -and (Test-Path -LiteralPath $config)) {
-    $ProjectRoot = @([IO.File]::ReadAllText($config) | ConvertFrom-Json)
+    $ProjectRoot = @(foreach ($rootPath in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($config)))) { [string]$rootPath })
 }
 $limited = !$ProjectRoot
 if ($limited) { $ProjectRoot = @((Get-Location).ProviderPath); Write-Warning 'Workspace only. Configure project roots for complete coverage.' }

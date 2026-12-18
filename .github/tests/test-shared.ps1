@@ -34,6 +34,8 @@ foreach ($dir in 'tools','templates','agents','docs','presets') { Copy-Item $dir
 git -C $fixture add -A
 git -C $fixture -c user.name=fixture -c user.email=test@example.com commit -qm first
 git -C $fixture tag v1.0
+[IO.File]::AppendAllText("$fixture/agents/weekly-report.md","Updated release weekly rules")
+git -C $fixture add agents/weekly-report.md
 git -C $fixture -c user.name=fixture -c user.email=test@example.com commit --allow-empty -qm next
 git -C $fixture tag v1.1
 git -C $fixture rm -q agents/weekly-report.md
@@ -54,10 +56,11 @@ if (!$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v
 $legacy = [IO.File]::ReadAllText("$checkout/tools/legacy/global-v1.md").Replace('{repository}',$checkout)
 [IO.File]::WriteAllText($entry,"# Personal`n$legacy`n# Retain this")
 $version = 'v1.1'
+git -C $checkout switch -c main
 & "$checkout/tools/update-playbook.ps1"
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.1)) { throw 'Upgrade' }
 $again = @(& "$checkout/tools/update-playbook.ps1" | Where-Object { $_.Project })
-if ($again.Count -ne 2) { throw 'Already current scan' }
+if ($again.Count -ne 2 -or 'Different' -notin $again.ProjectWeekly) { throw 'Already current scan' }
 $after = [IO.File]::ReadAllText($entry)
 if (!$after.Contains('# Personal') -or !$after.Contains('# Retain this') -or $after.Contains('### 更新共用') -or !(Get-ChildItem $env:CODEX_HOME -Filter '*.bak')) { throw 'Legacy migration' }
 $tool = "$checkout/tools/update-playbook.ps1"
@@ -104,6 +107,9 @@ if ($one[0].Weekly -ne 'Match' -or $one[0].SnapshotDifferences) { throw 'Snapsho
 [IO.File]::AppendAllText("$snapshot/security/README.md",'change')
 $one = @(& $scan -SharedActive -ProjectRoot "$root/B" -Preset bug-fix)
 if ($one[0].SnapshotDifferences -notmatch 'security/README.md=Different' -or $one[0].SnapshotDifferences -notmatch '=Missing') { throw 'Missing nested or preset differences' }
+[IO.File]::WriteAllText("$root/B/AGENTS.md",'Playbook pinned @v0.81')
+$pinned = @(& $scan -SharedActive -ProjectRoot "$root/B")
+if ($pinned[0].Mode -ne 'Pinned' -or $pinned[0].Weekly -ne 'Review') { throw 'Pinned project incorrectly classified' }
 function Invoke-RestMethod { throw 'Offline fixture' }
 $offline = @(& $tool -Check)
 if (!$offline[0].RemoteError -or $offline[-1].Projects -ne 3) { throw 'Offline inspection' }

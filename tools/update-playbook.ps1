@@ -42,7 +42,7 @@ try {
         return
     }
     if (!$paths.Count -and (Test-Path -LiteralPath $roots)) {
-        $saved = @([IO.File]::ReadAllText($roots) | ConvertFrom-Json)
+        $saved = @(foreach ($rootPath in (ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($roots)))) { [string]$rootPath })
         foreach ($path in $saved) { if (![IO.Path]::IsPathRooted($path)) { throw 'Invalid project-roots.json' } }
     }
     $remoteError = $null
@@ -93,7 +93,7 @@ try {
     Invoke-BookGit fetch --no-tags origin "refs/tags/$tag"
     if ((Invoke-BookGit rev-parse 'FETCH_HEAD^{commit}') -ne $target) { throw 'Release tag mismatch' }
     foreach ($file in $required) {
-        if ([int](Invoke-BookGit cat-file -s "${target}:$file") -le 0) { throw "Invalid release file: $file" }
+        if (![string]::Join('',@(Invoke-BookGit show "${target}:$file")).Trim()) { throw "Invalid release file: $file" }
     }
     if ($before -ne $target) {
         Invoke-BookGit merge-base --is-ancestor HEAD $target
@@ -111,6 +111,8 @@ try {
     if ($Install) { Save-Roots }
     $stage = 'Audit'
     $result = @(& (Join-Path $repo 'tools/check-deployment.ps1') -Summary -SharedActive -ProjectRoot $paths)
+    $log.After = Invoke-BookGit rev-parse HEAD
+    $log.GlobalEntry = $homeDir
     $log.Scan = $result
     $log.Result = $result[-1].Coverage
     $result
