@@ -64,6 +64,12 @@
 
 VersionStatus 代表版本，FileComparison 比對一般週報，Baseline 表示直接使用中央基準。EffectiveStatus 的 Expected 僅為預期。自訂格式見 CustomReport，完整範本見 TemplateReport 和 Dependencies。三者需按任務分別確認，檔案相同或依賴存在不代表已驗證實際交付。
 
+### 同步上層目錄與掃描統計
+
+明確指定已釘選的專案時，未釘選的中間目錄須通過 Windows Cloud Files 標記查驗。無法確認標記、需要召回、離線、符號連結或未釘選的同步目標仍會阻擋。無須將整個同步磁碟釘選。外部模組仍須逐檔允許。
+
+IgnoredItems 列出正常排除的項目，與 Errors、Skipped 分開。只在遞迴搜尋時略過同一專案 .claude/skills 指向本機 .agents/skills 的 Junction。其他連結保留警告。具備 templates/AGENTS.md、agents/core.md 和 tools/apply-preset.ps1 的 Playbook 副本及其內部範本不計入業務專案。一般專案即使名為 templates 仍納入。
+
 ### 如何判讀與修復
 
 - UpdateStatus 指本輪執行結果。RecoveryStatus、TargetVersion、LatestRelease 和 VersionStatus 分別記錄復原、原目標、最新正式標籤和版本判定。Restored 不保證已是最新版本。

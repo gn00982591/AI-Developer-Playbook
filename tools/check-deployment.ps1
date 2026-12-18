@@ -162,6 +162,26 @@ function Get-Report($path,[bool]$EntryOnly) {
         SnapshotDifferences=$changes -join ', '; PresetChecked=$Preset
     }
 }
+# Omit the Playbook itself by its layout, not by generic names such as
+# "templates", "tools" or "project". Include old clones without a root AGENTS.md.
+function Test-BookCopy([string]$Path) {
+    if (!(Test-Path -LiteralPath (Join-Path $Path 'templates') -PathType Container)) { return $false }
+    foreach ($file in 'templates/AGENTS.md','agents/core.md','tools/apply-preset.ps1') {
+        $marker = Join-Path $Path $file
+        if ((Get-BookPathKind $marker) -ne 'Local' -or !(Test-Path -LiteralPath $marker -PathType Leaf)) { return $false }
+    }
+    return $true
+}
+function Test-KnownSkillAlias($Child) {
+    if ($Child.Name -ne 'skills' -or $Child.Parent.Name -ne '.claude' -or $Child.LinkType -ne 'Junction') { return $false }
+    $project = $Child.Parent.Parent.FullName
+    $expected = [IO.Path]::GetFullPath((Join-Path $project '.agents/skills'))
+    $target = @($Child.Target)
+    return $target.Count -eq 1 -and $target[0] -and
+        [IO.Path]::GetFullPath($target[0]).TrimEnd('\') -eq $expected -and
+        (Get-BookPathKind $expected) -eq 'Local' -and (Test-Path -LiteralPath $expected -PathType Container)
+}
+$omitted = [Collections.Generic.List[object]]::new()
 function Find-Project($path,[switch]$Explicit) {
     try {
         $kind = Get-BookPathKind $path
@@ -169,11 +189,20 @@ function Find-Project($path,[switch]$Explicit) {
         $dir = Get-Item -LiteralPath $path -Force
         $linked = $kind -eq 'Synced'
         if (!$dir.PSIsContainer -or !$dir.Parent -or !(Test-LocalItem $dir) -or ($linked -and !$Explicit)) { throw 'Skipped drive, link or non-directory' }
-        if ($seen[$dir.FullName] -or $dir.FullName -eq $repo) { return }
+        if ($seen[$dir.FullName]) { return }
         $seen[$dir.FullName] = $true
+        if (!$linked -and ($dir.FullName -eq $repo -or (Test-BookCopy $dir.FullName) -or
+            ($dir.Name -eq 'templates' -and (Test-BookCopy $dir.Parent.FullName)))) {
+            $omitted.Add([pscustomobject]@{Path=$dir.FullName; Reason='PlaybookCopy'})
+            return
+        }
         try { Get-Report $dir.FullName $linked } catch { $issues.Add("$path : $_") }
         if ($linked) { return }
         foreach ($child in Get-ChildItem -LiteralPath $dir.FullName -Directory -Force) {
+            if (Test-KnownSkillAlias $child) {
+                $omitted.Add([pscustomobject]@{Path=$child.FullName; Reason='InternalSkillJunction'})
+                continue
+            }
             if ($child.Name -notin @('.git','.agents','.ai-rules','.ai-rules.sync','.ai-output','node_modules','.venv')) { Find-Project $child.FullName }
         }
     } catch { $issues.Add("$path : $_") }
@@ -193,6 +222,7 @@ if ($Summary) {
         DeploymentStatus=if ($incomplete -or $review -or $VersionStatus -ne 'Current') { 'Review' } elseif ($differences) { 'Different' } else { 'Expected' }
         Expected=$expected; Different=$different; Confirmed=0
         CustomRetained=@($reports | Where-Object { $_.CustomReport -eq 'CustomRetained' }).Count
+        Ignored=$omitted.Count; IgnoredItems=$omitted.ToArray()
         Scope=$ProjectRoot; ScopeConflict=$ScopeConflict; Projects=$reports.Count; Errors=$issues.ToArray(); Skipped=$issues.Count
         Reviewed=$reports.Count-$review; Pending=$review
         Differences=$differences

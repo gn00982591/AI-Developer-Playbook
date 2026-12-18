@@ -2,7 +2,7 @@ name: Verify Playbook workflows
 
 on:
   push:
-    branches: [feat/shared-playbook-deployment]
+    branches: [feat/shared-playbook-deployment, fix/shared-playbook-sync-path-compatibility]
   pull_request:
     branches: [main]
 

@@ -1,8 +1,26 @@
 # Shared by the installed and standalone Windows entry points.
+# Query metadata only. Windows Cloud Files tags are 0x9000001A through
+# 0x9000F01A in increments of 0x1000. Never trust a folder name alone.
+function Test-BookCloudTag([string]$Path) {
+    try {
+        $utility = Join-Path $env:SystemRoot 'System32/fsutil.exe'
+        $lines = @(& $utility reparsepoint query $Path 2>$null)
+        if ($LASTEXITCODE -ne 0) { return $false }
+        $tag = [regex]::Match(($lines -join "`n"),'(?i)\b0x[0-9a-f]{8}\b')
+        return $tag.Success -and $tag.Value -match '(?i)^0x9000[0-9a-f]01a\z'
+    } catch { return $false }
+}
+function Get-BookReparseKind($Item,[bool]$Ancestor) {
+    if ($Item.LinkType -or ([int]$Item.Attributes -band 0x441000)) { return 'Blocked' }
+    if ($Item.Attributes -band 0x80000) { return 'Synced' }
+    if ($Ancestor -and $Item.PSIsContainer -and (Test-BookCloudTag $Item.FullName)) { return 'Synced' }
+    return 'Blocked'
+}
 function Get-BookPathKind([string]$Path) {
     $full = [IO.Path]::GetFullPath($Path)
     if ($full.StartsWith('\\')) { return 'Blocked' }
     $kind = 'Local'
+    $leaf = $full.TrimEnd('\')
     $cursor = [IO.Path]::GetPathRoot($full)
     foreach ($segment in $full.Substring($cursor.Length).Split([char]'\')) {
         if (!$segment) { continue }
@@ -11,8 +29,8 @@ function Get-BookPathKind([string]$Path) {
         $item = Get-Item -LiteralPath $cursor -Force -ErrorAction Stop
         if ($item.LinkType -or ([int]$item.Attributes -band 0x441000)) { return 'Blocked' }
         if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-            if (!($item.Attributes -band 0x80000)) { return 'Blocked' }
-            $kind = 'Synced'
+            $kind = Get-BookReparseKind $item ($cursor -ne $leaf)
+            if ($kind -eq 'Blocked') { return 'Blocked' }
         }
     }
     foreach ($sync in $env:OneDrive,$env:OneDriveCommercial,$env:OneDriveConsumer) {
