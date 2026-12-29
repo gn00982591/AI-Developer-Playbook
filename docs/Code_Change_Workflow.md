@@ -1,5 +1,7 @@
 # 程式變更流程
 
+建置、測試與發布前先檢查是否會間接寫入 SQL／BPCS。依[手動變更流程](security/SQL_Manual_Execution.md)排除會寫入或副作用不明的路徑，記錄未實測項目。
+
 從[工作流程總圖](Workflow.md)的規則載入、Apply 與 Verify 接續。本圖聚焦於程式變更的規則與測試。實作前置條件、契約變更、審查與歸檔依總圖處理。
 
 ```mermaid
