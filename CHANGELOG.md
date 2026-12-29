@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.86 - 2026-12-29
+
+## What's Changed
+* 釐清 IIS 正式發布與重試條件，將兩張資安流程圖納入 CI by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/35
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.85...v0.86
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.86)
+
 ## v0.85 - 2026-12-29
 
 ## What's Changed
