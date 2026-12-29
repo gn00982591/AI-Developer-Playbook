@@ -36,11 +36,12 @@ jobs:
           for sha in commits.splitlines():
               print(f"{sha} is recorded as a push endpoint: {sha in heads}")
           PY
-      - name: Render the workflow, main specification and code change diagrams
+      - name: Validate workflow, specification, code change and security Mermaid diagrams
         run: |
           mkdir -p "$RUNNER_TEMP/mermaid"
-          for document in Workflow Main_Spec_Workflow Code_Change_Workflow; do
-            awk -v stem="$RUNNER_TEMP/mermaid/$document" '
+          for document in Workflow Main_Spec_Workflow Code_Change_Workflow security/SQL_Manual_Execution security/套件建置與部署; do
+            echo "Checking docs/$document.md"
+            awk -v stem="$RUNNER_TEMP/mermaid/${document##*/}" '
               /^```mermaid$/ { count++; file = stem "-" count ".mmd"; next }
               /^```$/ && file != "" { close(file); file = ""; next }
               file != "" { print > file }
