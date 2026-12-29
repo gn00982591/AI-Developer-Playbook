@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.85 - 2026-12-29
+
+## What's Changed
+* SQL／BPCS 手動變更防護與 IIS 受控版本升級 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/34
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.84...v0.85
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.85)
+
 ## v0.84 - 2026-12-18
 
 ## What's Changed
