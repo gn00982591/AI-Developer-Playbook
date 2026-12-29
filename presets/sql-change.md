@@ -14,10 +14,10 @@
 
 ## 建議流程
 
-為避免人為指令錯誤或 AI 誤判導致重要資料遺失或誤改，SQL 與 BPCS 均須遵循[手動變更流程](../docs/security/SQL_Manual_Execution.md)。Apply 與 Verify 均不得代為執行變更。
+Agent 直接操作資料庫僅限無副作用的唯讀查詢。一般變更依[手動流程](../docs/security/SQL_Manual_Execution.md)交付。僅限已授權且符合 [IIS 分環境發布條件](../docs/security/套件建置與部署.md#iis-分環境發布)的版本可由既有機制自動升級，DEV 可首次實測，正式發布須另獲授權及 DEV 通過證據。
 
 ```text
-確認影響範圍 → 唯讀核對 → 有變更時交付 SQL 給使用者手動執行 → 唯讀驗證
+確認影響範圍 → 唯讀核對 → 依類型分流至使用者手動執行或受控 IIS 發布 → 唯讀驗證
 ```
 
 位置不明先 Explore，變更較大時用 Propose 補齊方案。若必要的資料或 SQL 來源尚缺，列出受影響的判斷及所需來源，取得後接續。

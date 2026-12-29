@@ -1,6 +1,6 @@
 # 程式變更流程
 
-建置、測試與發布前先檢查是否會間接寫入 SQL／BPCS。依[手動變更流程](security/SQL_Manual_Execution.md)排除會寫入或副作用不明的路徑，記錄未實測項目。
+Agent 直接操作資料庫僅限無副作用的唯讀查詢。一般變更依[手動流程](security/SQL_Manual_Execution.md)交付。僅限已授權且符合 [IIS 分環境發布條件](security/套件建置與部署.md#iis-分環境發布)的版本可由既有機制自動升級，DEV 可首次實測，正式發布須另獲授權及 DEV 通過證據。
 
 從[工作流程總圖](Workflow.md)的規則載入、Apply 與 Verify 接續。本圖聚焦於程式變更的規則與測試。實作前置條件、契約變更、審查與歸檔依總圖處理。
 

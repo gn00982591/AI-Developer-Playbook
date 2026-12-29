@@ -2,7 +2,7 @@
 
 適用於 SQL Server、BPCS、Stored Procedure、查詢與資料庫變更任務。
 
-所有實作與驗證均遵循[手動變更流程](../docs/security/SQL_Manual_Execution.md)。Agent 只可執行無副作用的唯讀查詢，變更 SQL 僅交付使用者手動執行。
+Agent 直接操作資料庫僅限無副作用的唯讀查詢。一般變更依[手動流程](../docs/security/SQL_Manual_Execution.md)交付。僅限已授權且符合 [IIS 分環境發布條件](../docs/security/套件建置與部署.md#iis-分環境發布)的版本可由既有機制自動升級，DEV 可首次實測，正式發布須另獲授權及 DEV 通過證據。
 
 ## 規則
 
