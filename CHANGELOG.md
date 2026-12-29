@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.87 - 2026-12-29
+
+## What's Changed
+* DMSdev 例行發布授權與版本內建設定更新防護 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/36
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.86...v0.87
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.87)
+
 ## v0.86 - 2026-12-29
 
 ## What's Changed
