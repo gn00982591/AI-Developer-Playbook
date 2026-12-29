@@ -1,5 +1,7 @@
 # 資料存取與多資料庫索引
 
+涉及 SQL 或 BPCS 時先看[手動變更流程圖](security/SQL_Manual_Execution.md)。Agent 只能執行已確認無副作用的唯讀查詢。
+
 本文件定義資料存取前置檢查、專案 MD 索引及同步流程。強制規則集中於 [Data Access Rules](../agents/data-access.md)，不建立新的頂層 Preset 或 Stage。
 
 ## 1. 執行順序

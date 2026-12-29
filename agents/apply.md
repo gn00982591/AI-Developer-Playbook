@@ -17,6 +17,8 @@
 
 ## 規則
 
+- SQL／BPCS 的實作授權不含代為執行變更。依[手動變更流程](../docs/security/SQL_Manual_Execution.md)交付 SQL，不得透過部署、排程或自動遷移觸發寫入。
+
 - 正式變更依所選 Engine 的規格與 Tasks 實作；Lightweight 依已確認方案、影響範圍與驗收實作，不強制建立 Spec。
 - Engine 原生 implement / apply 與本 Stage 共用同一份 Tasks 和結果，不重做已完成項目。
 - 發現需求或設計缺口時補查必要來源或列出待確認事項，不把假設當成已確認需求。

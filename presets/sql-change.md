@@ -14,8 +14,10 @@
 
 ## 建議流程
 
+為避免人為指令錯誤或 AI 誤判導致重要資料遺失或誤改，SQL 與 BPCS 均須遵循[手動變更流程](../docs/security/SQL_Manual_Execution.md)。Apply 與 Verify 均不得代為執行變更。
+
 ```text
-確認資料與行為的影響範圍 → 沿用或選定實作路徑 → Apply / SQL → Verify
+確認影響範圍 → 唯讀核對 → 有變更時交付 SQL 給使用者手動執行 → 唯讀驗證
 ```
 
 位置不明先 Explore，變更較大時用 Propose 補齊方案。若必要的資料或 SQL 來源尚缺，列出受影響的判斷及所需來源，取得後接續。

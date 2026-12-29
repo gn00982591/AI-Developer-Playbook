@@ -1,11 +1,13 @@
 # SQL Rules
 
-適用於 SQL Server、Stored Procedure、查詢與資料庫變更任務。
+適用於 SQL Server、BPCS、Stored Procedure、查詢與資料庫變更任務。
+
+所有實作與驗證均遵循[手動變更流程](../docs/security/SQL_Manual_Execution.md)。Agent 只可執行無副作用的唯讀查詢，變更 SQL 僅交付使用者手動執行。
 
 ## 規則
 
 - SQL 內容需要保留清楚註解，說明目的與非直覺邏輯。
-- 使用臨時表時，建立前先使用 `DROP TABLE IF EXISTS #TempName`。
+- 交付使用者手動執行的 SQL Server 臨時表腳本時，建立前先寫入 `DROP TABLE IF EXISTS #TempName`。
 - 優先採最小 SQL 修改，不順手重構無關查詢。
 - 修改資料型別、條件、JOIN、GROUP BY 或交易邏輯前，先確認影響範圍。
 - 不自行推測資料欄位或 Schema；資訊不足時列出缺漏。

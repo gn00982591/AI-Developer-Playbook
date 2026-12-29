@@ -2,6 +2,15 @@
 
 適用於涉及資料庫查詢、ContextProcedures、EF Core、SP／Function、資料庫整合的 Explore、Propose、Apply、Verify、Review、SQL 與 System Design；其他任務不套用。
 
+## SQL 與 BPCS 變更由使用者手動執行
+
+為防止人為指令錯誤或 AI 誤判造成重要資料遺失或誤改，所有階段均遵循[手動變更流程](../docs/security/SQL_Manual_Execution.md)。
+
+1. Agent 在所有環境只可執行已確認無寫入副作用的唯讀查詢。無法確認時不執行。
+2. 凡透過 SQL 新增、刪除或修改資料或結構（含 INSERT、DELETE、UPDATE、MERGE、SELECT INTO、TRUNCATE、CREATE、ALTER、DROP），即使使用者授權，也只能提供 SQL 供使用者手動執行。不得透過預存程序、動態 SQL、工具、程式或測試間接執行，也不得試跑後回滾。
+3. 分開提供變更前唯讀查詢、手動執行的變更 SQL、變更後唯讀查詢。標明目標環境、資料庫或程式庫、物件、篩選條件與預期結果。範圍未確認時先釐清。交付時標示「尚未執行」，待使用者執行後依實際結果判定。
+4. 檢查完整批次及間接呼叫。預查與預期鍵值、筆數或物件範圍不符時，停止交付變更 SQL。執行結果不明時先唯讀盤點，不重跑。復原也須由使用者手動執行。
+
 ## 前置檢查
 
 1. 先讀 Project 的資料庫總索引，確認本次涉及的資料庫、Schema、Context 與相關索引；以 Project AGENTS.md 記載的位置為準。

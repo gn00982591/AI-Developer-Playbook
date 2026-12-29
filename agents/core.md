@@ -37,6 +37,8 @@
 
 ## 資料存取任務
 
+SQL 與 BPCS 在所有環境均限 Agent 執行已確認無副作用的唯讀查詢。即使已授權，變更 SQL 也只能依[手動變更流程](../docs/security/SQL_Manual_Execution.md)交由使用者手動執行。
+
 涉及資料庫、ContextProcedures、EF Core、SP／Function 或跨資料庫整合時，必須載入 data-access.md 共用規則（Snapshot 中的同名檔或 Playbook 的 agents/data-access.md）。先查 Project 索引與實際來源，再決定查詢方式；詳見 [Data Access Rules](data-access.md)。非資料存取任務不套用。
 
 ## 會議紀錄任務

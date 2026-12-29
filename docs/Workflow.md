@@ -1,5 +1,7 @@
 # Playbook 現行工作流程
 
+涉及 SQL 或 BPCS 時先看[手動變更流程圖](security/SQL_Manual_Execution.md)。Agent 只能執行已確認無副作用的唯讀查詢。
+
 本圖整理目前 Playbook 的日常執行流程。Preset 提供主任務與建議順序，也可以直接指定 Stage；依本次需求選擇入口，不必每次走完整流程。
 
 程式變更的規則載入、回歸測試與驗證接續見[程式變更流程](Code_Change_Workflow.md)。
