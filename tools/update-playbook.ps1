@@ -35,7 +35,7 @@ function Invoke-BookGit {
 }
 
 $homeDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
-$required = @('templates/AGENTS.md','agents/update-playbook.md','agents/weekly-report.md','agents/project-progress.md','tools/install-shared.ps1','tools/update-playbook.ps1','tools/register-shared.ps1','tools/check-deployment.ps1','tools/progress-audit.ps1','tools/legacy/global-v1.md','tools/playbook-io.ps1','tools/install-project.ps1','tools/legacy/project-v0.78.md','tools/legacy/update-v0.81.md','tools/legacy/update-v1.md')
+$required = @('docs/security/Local_Database_Testing.md','agents/data-access.md','docs/security/SQL_Manual_Execution.md','docs/security/套件建置與部署.md','agents/core.md','docs/security/敏感資料與稽核復原.md','templates/AGENTS.md','agents/update-playbook.md','agents/weekly-report.md','agents/project-progress.md','tools/install-shared.ps1','tools/update-playbook.ps1','tools/register-shared.ps1','tools/check-deployment.ps1','tools/progress-audit.ps1','tools/legacy/global-v1.md','tools/playbook-io.ps1','tools/install-project.ps1','tools/legacy/project-v0.78.md','tools/legacy/update-v0.81.md','tools/legacy/update-v1.md')
 $stage = 'Preflight'
 $before = $null
 $target = $null

@@ -17,7 +17,7 @@
 
 ## 規則
 
-- Agent 直接操作資料庫僅限無副作用的唯讀查詢。一般變更依[手動流程](../docs/security/SQL_Manual_Execution.md)交付。僅限已授權且符合 [IIS 分環境發布條件](../docs/security/套件建置與部署.md#iis-分環境發布)的版本可由既有機制自動升級，DEV 可首次實測，正式發布須另獲授權及 DEV 通過證據。
+- 依[資料庫操作分流](../docs/security/SQL_Manual_Execution.md)確認授權、環境與副作用。開發授權不延伸至推送、實際發布或主機初始化。
 
 - 正式變更依所選 Engine 的規格與 Tasks 實作；Lightweight 依已確認方案、影響範圍與驗收實作，不強制建立 Spec。
 - Engine 原生 implement / apply 與本 Stage 共用同一份 Tasks 和結果，不重做已完成項目。
@@ -33,3 +33,5 @@
 涉及 .NET 程式、專案設定或套件變更時，讀取 [.NET 開發規則](dotnet.md)。使用 Snapshot 時優先讀同名規則，缺少時從已安裝的 Playbook 補讀。
 
 涉及前端實作或集中語系資料來源切換時，載入 [前端共用元件與語系](frontend.md)。 Snapshot 優先載入同名規則，缺少時從已安裝的 Playbook 補讀。
+
+交付手動操作時遵循[手動交付](core.md#手動交付)，同步提供反向操作或備份還原流程。

@@ -1,6 +1,6 @@
 # Playbook 現行工作流程
 
-Agent 直接操作資料庫僅限無副作用的唯讀查詢。一般變更依[手動流程](security/SQL_Manual_Execution.md)交付。僅限已授權且符合 [IIS 分環境發布條件](security/套件建置與部署.md#iis-分環境發布)的版本可由既有機制自動升級，DEV 可首次實測，正式發布須另獲授權及 DEV 通過證據。
+依[資料庫操作分流](security/SQL_Manual_Execution.md)確認授權、環境與副作用。
 
 本圖整理目前 Playbook 的日常執行流程。Preset 提供主任務與建議順序，也可以直接指定 Stage；依本次需求選擇入口，不必每次走完整流程。
 
