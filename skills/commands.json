@@ -1,0 +1,74 @@
+[
+  {
+    "name": "pb-progress",
+    "title": "更新進度 / Update progress",
+    "zh": "讀取 agents/project-progress.md，依專案規則將已核實進度（含完成事項）同步至目標專案 README、相關 MD、進度 Excel 與中央索引，回讀驗證。",
+    "en": "Read agents/project-progress.md. Reconcile verified work including completed tasks across the selected project README, relevant MD, progress XLSX and central index per project rules. Verify saved results.",
+    "legacyMd": "F03982E58A7156217D6A1A5BBF60C36108B9B46543883800FF24597FE0290A24",
+    "legacyUi": "878691FB676F26C9AF591A93D1B03ACDED34D1E91324376362FB6DEEF4A402BE"
+  },
+  {
+    "name": "pb-resume",
+    "title": "接續專案 / Resume project",
+    "zh": "核對專案規則、進度、規格與工作區變更，接續已授權的下一項未完成工作。範圍不明時列出待決事項。",
+    "en": "Read current project rules, progress, specs and working changes. Continue the next authorized unfinished task. If scope is unclear, identify the next decision.",
+    "legacyMd": "FAB96DD300C1E65E72D99AC5B0661B37CE9E91F5125945D7907F6111F6DD91CB",
+    "legacyUi": "C157DE85596008E5D2D120FCB95CBC3F280588DB6FA86A72C0B0AF3EC817DC37"
+  },
+  {
+    "name": "pb-pending",
+    "title": "待確認事項 / List pending decisions",
+    "zh": "唯讀。只列需要使用者決定的事項、建議選項與影響，沒有就明說。",
+    "en": "Read only. List only unresolved user decisions, each with a recommended choice and impact. If none, say so.",
+    "legacyMd": "A5DE29C393FD847D544A9943ECCBEDA84C5682D607DB6A2A20F7CB57557AE86B",
+    "legacyUi": "CDD77E11FDE91A5E11F05C453F17920EE140CF405CCD90088A8EA58AF5ED5D13"
+  },
+  {
+    "name": "pb-test",
+    "title": "手動驗證清單 / Manual test checklist",
+    "zh": "唯讀。依本次變更列出手動測試前提、步驟、預期結果、判定及必要還原方式，不執行測試。",
+    "en": "Read only. Derive manual steps, prerequisites, expected results and pass criteria from the current change. Include safe cleanup for state changes. Do not perform tests.",
+    "legacyMd": "115D876AD9577F612A6F9E8C1EBA8F43F1F6084080C04944D45299D3140D0CB5",
+    "legacyUi": "23FA8BB420D41208C890F0F79BB6AF2EBAB197B6E67324B3F7AC9E3CAFE1873D"
+  },
+  {
+    "name": "pb-finish",
+    "title": "手動驗證完成，執行 sync → archive → commit / Manual verification passed. Run sync → archive → commit",
+    "zh": "僅使用者直接呼叫並確認手動驗證完成時執行。鎖定單一已驗證的 OpenSpec 變更，核對前提及工作區，依序同步規格、歸檔一次、只提交該變更。逐步驗證，失敗或不明即停，不推送、合併或發布。",
+    "en": "Only a direct explicit invocation confirming manual verification authorizes this sequence. Identify a single verified OpenSpec change, check prerequisites and worktree, sync specs, archive once and commit only its files. Verify each step, stop on uncertainty or failure. Never push, merge or deploy.",
+    "legacyMd": "9BCCB85AE33E6D9F2B375E1A4FCF96D99C9DD3D0A09EA6BC2EA28BC96AC2BBE1",
+    "legacyUi": "E3DEB16E01D0FD69FC806B099A2E2E2B22D7BF5A4C74DAB20CB49B1F5E5DE2D5"
+  },
+  {
+    "name": "pb-query",
+    "title": "套用 DMS 查詢維護範本提案 / Propose the DMS query maintenance layout",
+    "zh": "僅 DMS。用 openspec-propose 比對「網站管理維護／範本與共用元件／查詢維護範本」與目標規格、程式及共用元件，建立提案、設計、規格及任務。保留資料、排序與權限。列出差異、欄位與操作順序、待確認匯出欄位與權限。頁內條件下靠左依權限排列查詢、新增、匯出 XLSX、匯出 CSV，可換行，只按查詢或 Enter 送出。共用結果列首修改／查看。共用響應式 Popup，欄位同序、長欄位適配，啟用／停用存檔才生效，保留唯讀、取消、重試與未儲存提醒。核准匯出限最後成功查詢條件、仍有權查看的結果與核准欄位，未查詢、查詢中、空結果或撤權禁止下載。規劃繁中、簡中、英文、印地文、泰文在 390/768/1440 px 驗證鍵盤、標籤、權限、刷新、空結果、雙格式下載讀回與撤權，分列模擬、隔離本機與實庫證據。確認後才實作，結案另行授權。",
+    "en": "DMS only. Use openspec-propose only. Compare 網站管理維護／範本與共用元件／查詢維護範本 and target specs, code and shared components. Produce proposal, design, specs and tasks. Preserve data, sort, permissions. List differences, field/action order and unresolved export fields/rights. Specify inline filters, left wrapping 查詢、新增、匯出 XLSX、匯出 CSV in order by rights, submit only on query or Enter. Shared results with leading edit/view. Shared responsive Popup with matching field order, long fields, draft 啟用／停用 switch until saved, read-only, cancel, retry and unsaved warning. Approved exports only for last successful filters, current visible authorized results and approved fields. Block before search, during search, empty or revoked. Plan zh-TW/zh-CN/en/hi/th at 390/768/1440 px, keyboard, labels, rights, refresh, empty, download/readback and revocation tests. Separate mock, isolated and live evidence. Await approval for apply and separate authorization for finalization.",
+    "legacyMd": "B5F7D4436C36E92C793A4D7BFA3ACFB8508D528B3B7A6927D8F4C17FE64A887C",
+    "legacyUi": "1D54AE89ED7CC2C33FB3FAD73B5DC5040643ED537275F8168EBBCCF2C3FDF5F9"
+  },
+  {
+    "name": "pb-dms",
+    "title": "清理並啟動 DMS / Clean and run DMS",
+    "zh": "僅在已核實的 DMS 本機開發根目錄，檢查啟動設定與副作用後執行下列 clean，成功才用 https 啟動，核實網址，不發布。",
+    "en": "Only in confirmed local DMS development root after checking launch settings and startup side effects. Run dotnet clean .\\DMS.Server\\DMS.Server.csproj then only on success dotnet run --project .\\DMS.Server\\DMS.Server.csproj --launch-profile https . Verify actual startup URL. No deployment.",
+    "legacyMd": "10822F80AFCE55CE221F383F3BE4D4F37F9F97804F9CB8EF96E3AF0A92654CD3",
+    "legacyUi": "4B944C9BD16DA1A658CDBAF6C706AE268D4905BE1324F7B6F1C1F8462ECA78C1"
+  },
+  {
+    "name": "pb-weekly",
+    "title": "英文支援週報 / English support report",
+    "zh": "唯讀。按本機日期從上週五至今日（含）產生極簡英文支援週報，標日期，只列已核實支援事項，註明資料缺口。",
+    "en": "Read only. Write a very brief English support-only weekly report from the previous Friday through today inclusive in local time. Show dates, use verified records only, flag missing coverage.",
+    "legacyMd": "C554C9D7C08A702E67C615FE69D8535B955A148EE3C09B0C79CAA87401655B20",
+    "legacyUi": "D84F9E49E8D16BD8CCB7BB8E099D9EB11C7605B4E6AD0762919E83F8514C8BC3"
+  },
+  {
+    "name": "pb-issue",
+    "title": "英文問題摘要 / English issue summary",
+    "zh": "唯讀。依提供的證據用淺白英文簡述 ■Issue Summary、■Investigation、■Solution，區分建議與已驗證結果。",
+    "en": "Read only. Summarize supplied evidence briefly in plain English under ■Issue Summary, ■Investigation, ■Solution. Distinguish proposed fixes from verified outcomes.",
+    "legacyMd": "D6F81307A6ACE4D234F8077618E9DD79B650FC53020BF769712FD219D28D9E4D",
+    "legacyUi": "93CA4902968A64CF02952D56E30E7D6BF2EC554A65E58E3FFC03C266DF7FFD23"
+  }
+]
