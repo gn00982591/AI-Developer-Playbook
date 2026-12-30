@@ -15,6 +15,7 @@
         - [tests/test_manual_recovery.py](../.github/tests/test_manual_recovery.py)
         - [tests/test_playbook.py](../.github/tests/test_playbook.py)
         - [workflows/release.yml](../.github/workflows/release.yml)
+        - [workflows/english-windows.yml](../.github/workflows/english-windows.yml)
         - [workflows/verify-playbook.yml](../.github/workflows/verify-playbook.yml)
 
     - **agents/** — 共用規則
@@ -57,6 +58,7 @@
 
         - [Installation.md](../docs/Installation.md)
         - [Usage.md](../docs/Usage.md)
+        - [Usage.en.md](../docs/Usage.en.md)
         - [Workflow.md](../docs/Workflow.md)
         - [Code_Change_Workflow.md](../docs/Code_Change_Workflow.md)
         - [Temporary_Cleanup.md](../docs/Temporary_Cleanup.md)
@@ -111,8 +113,10 @@
         - [legacy/project-v0.78.md](../tools/legacy/project-v0.78.md)
         - [legacy/global-v1.md](../tools/legacy/global-v1.md)
         - [legacy/update-v1.md](../tools/legacy/update-v1.md)
+        - [legacy/update-v2.md](../tools/legacy/update-v2.md)
         - [legacy/update-v0.81.md](../tools/legacy/update-v0.81.md)
         - [register-shared.ps1](../tools/register-shared.ps1)
+        - [test-english-windows.ps1](../tools/test-english-windows.ps1)
         - [update-playbook.ps1](../tools/update-playbook.ps1)
         - [README.md](../tools/README.md)
 

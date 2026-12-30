@@ -63,7 +63,7 @@ if ((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$shared/project-root
 $checkout = Join-Path $shared 'repository'
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.0)) { throw 'Install' }
 $daily = [IO.File]::ReadAllText($entry)
-if (!$daily.Contains($safety) -or !$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v2')) { throw 'Missing everyday defaults' }
+if (!$daily.Contains($safety) -or !$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v3') -or !$daily.Contains('Check Playbook = 檢查 Playbook')) { throw 'Missing everyday defaults' }
 $legacy = [IO.File]::ReadAllText("$checkout/tools/legacy/global-v1.md").Replace('{repository}',$checkout)
 [IO.File]::WriteAllText($entry,"# Personal`n$safety`n$legacy`n# Retain this")
 $version = 'v1.1'
