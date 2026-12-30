@@ -42,7 +42,7 @@ if ($s.Contains($start) -or $s.Contains($end)) {
         throw "Ambiguous markers in $file"
     }
     $managed = $s.Substring($i,$j+$end.Length-$i).Replace("`r",'')
-    if ($managed -cnotin @($v1.Replace("`r",''),$block.Replace("`r",''))) { throw "Custom managed block in $file. Preserve and reconcile before retry." }
+    if (!$managed.Equals($v1.Replace("`r",'')) -and !$managed.Equals($block.Replace("`r",''))) { throw "Custom managed block in $file. Preserve and reconcile before retry." }
     $outside = $s.Remove($i,$j+$end.Length-$i)
     $new = $s.Substring(0,$i) + $block + $s.Substring($j+$end.Length)
 } else {
@@ -68,14 +68,14 @@ if (Test-Path -LiteralPath $scopeFile) {
     $new = [regex]::Replace($new,'(?m)^本機指定的專案根目錄為[ \t]+[A-Za-z]:[\\/][^\r\n]+?。[ \t]*\r?$','專案掃描範圍以共用安裝的 project-roots.json 為準。')
 }
 if ($Inspect) {
-    return [pscustomobject]@{ Current=($new -ceq $original); Migrating=$match.Success; File=$file; ScopeConflict=$scopeConflict }
+    return [pscustomobject]@{ Current=($new.Equals($original)); Migrating=$match.Success; File=$file; ScopeConflict=$scopeConflict }
 }
 [void][IO.Directory]::CreateDirectory($CodexHome)
-if ($new -cne $original) {
+if (!$new.Equals($original)) {
     if ($existed) { Save-BookText $file $new $enc -Backup -Expected $original }
     else { Save-BookText $file $new $enc -NewOnly }
 }
-if ([IO.File]::ReadAllText($file) -cne $new) { throw 'Registration failed' }
+if (!([IO.File]::ReadAllText($file)).Equals($new)) { throw 'Registration failed' }
 Write-Output "Verified $file"
 
 } finally { Exit-BookLock $operationLock }

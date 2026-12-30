@@ -49,7 +49,8 @@ $entry = Join-Path $env:CODEX_HOME 'AGENTS.md'
 $version = 'v1.0'
 function Invoke-RestMethod { [pscustomobject]@{tag_name=$version} }
 [void][IO.Directory]::CreateDirectory($env:CODEX_HOME)
-[IO.File]::WriteAllText($entry,"本機指定的專案根目錄為 $root。")
+$safety = "## 資料安全與任務範圍`r`n保留自訂限制與復原要求"
+[IO.File]::WriteAllText($entry,"$safety`n本機指定的專案根目錄為 $root。")
 $plan = @(& ./tools/install-shared.ps1 -DryRun)
 if ($plan[0].ImportRoots -notcontains $root -or (Test-Path $shared)) { throw 'Import preview' }
 $version = 'v1.2'
@@ -62,9 +63,9 @@ if ((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$shared/project-root
 $checkout = Join-Path $shared 'repository'
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.0)) { throw 'Install' }
 $daily = [IO.File]::ReadAllText($entry)
-if (!$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v2')) { throw 'Missing everyday defaults' }
+if (!$daily.Contains($safety) -or !$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v2')) { throw 'Missing everyday defaults' }
 $legacy = [IO.File]::ReadAllText("$checkout/tools/legacy/global-v1.md").Replace('{repository}',$checkout)
-[IO.File]::WriteAllText($entry,"# Personal`n$legacy`n# Retain this")
+[IO.File]::WriteAllText($entry,"# Personal`n$safety`n$legacy`n# Retain this")
 $version = 'v1.1'
 git -C $checkout switch -c main
 # A separate handle denies replace, but permits preflight reads.
@@ -103,7 +104,7 @@ $projectScan = @($again | Where-Object { $_.Project -eq $project })
 if ($projectScan[0].ProgressStatus -ne 'Match' -or (Get-FileHash $tracker).Hash -ne $trackerHash) { throw 'Progress scan on daily update' }
 [IO.File]::WriteAllText($file,$first)
 $after = [IO.File]::ReadAllText($entry)
-if (!$after.Contains('# Personal') -or !$after.Contains('# Retain this') -or $after.Contains('### 更新共用') -or !(Get-ChildItem $env:CODEX_HOME -Filter '*.bak')) { throw 'Legacy migration' }
+if (!$after.Contains($safety) -or !$after.Contains('# Personal') -or !$after.Contains('# Retain this') -or $after.Contains('### 更新共用') -or !(Get-ChildItem $env:CODEX_HOME -Filter '*.bak')) { throw 'Legacy migration' }
 $tool = "$checkout/tools/update-playbook.ps1"
 $stamp = (Get-Item "$shared/logs/last-update.json").LastWriteTimeUtc
 $health = @(& $tool -Check)
