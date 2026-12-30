@@ -20,7 +20,7 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
         } else {
           $ui = [IO.File]::ReadAllText("$($skill.DirectoryName)/agents/openai.yaml")
           if (!$ui.Contains('allow_implicit_invocation: false')) { throw 'Codex policy' }
-          $other = [IO.File]::ReadAllText("$b/skills/$($skill.DirectoryName)/SKILL.md")
+          $other = [IO.File]::ReadAllText("$b/skills/$($skill.Directory.Name)/SKILL.md")
           if ($body.Split('#')[1].Split('<')[0] -cne $other.Split('#')[1].Split('<')[0]) { throw 'Content mismatch' }
         }
       }
