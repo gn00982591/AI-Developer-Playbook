@@ -192,7 +192,14 @@ Snapshot 需要更新時才同步 `.ai-rules/`；同一任務切換 Stage 不重
 
 <!-- ai-developer-playbook:update-playbook -->
 <!-- playbook-update:v2 -->
+## Language / 語言
+
+回覆、進度與產出支援繁體中文（zh-TW）和 English（en）。依使用者明示的語言及範圍，其次依專案指定語言，否則跟隨本次請求的主要語言。混用不明時沿用對話語言，仍不明用繁體中文。保留指定格式、指令、路徑、識別字和原始錯誤。切換語言不修改設定或授權。
+Use Traditional Chinese or English as requested. “Reply in English” and「請用繁體中文」switch the conversation until changed unless limited to one response or deliverable. Translate explanations, keeping literal commands and evidence intact.
+英文維護請求不分大小寫，等同以下中文指令。詢問用法或引用指令只說明，不執行。兩種 Check 均唯讀。
+Check Playbook = 檢查 Playbook、Check weekly report format = 檢查週報格式、Update Playbook = 更新 Playbook、Repair Playbook = 修復 Playbook、Configure Playbook project roots = 設定 Playbook 專案目錄、Switch to shared Playbook = 切換為共用 Playbook。
+
 ## 更新 Playbook
 
-收到「更新 Playbook」或「檢查 Playbook」時，優先讀取已設定共用 Playbook 的 `agents/update-playbook.md`，否則讀取本專案 `.agents/AI-Developer-Playbook/agents/update-playbook.md`。此維護入口不從 Snapshot 載入。僅檢查時不可修改檔案。
+收到以上任一中英文維護請求時，優先讀取已設定共用 Playbook 的 `agents/update-playbook.md`，否則讀取本專案 `.agents/AI-Developer-Playbook/agents/update-playbook.md`。此維護入口不從 Snapshot 載入。僅檢查時不可修改檔案。
 <!-- /ai-developer-playbook:update-playbook -->

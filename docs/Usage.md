@@ -1,5 +1,16 @@
 # Usage
 
+[English](Usage.en.md)
+
+## 語言選擇
+
+回覆、進度與產出支援繁體中文（zh-TW）和 English（en）。依使用者明示的語言及範圍，其次依專案指定語言，否則跟隨本次請求的主要語言。混用不明時沿用對話語言，仍不明用繁體中文。保留指定格式、指令、路徑、識別字和原始錯誤。切換語言不修改設定或授權。
+Use Traditional Chinese or English as requested. “Reply in English” and「請用繁體中文」switch the conversation until changed unless limited to one response or deliverable. Translate explanations, keeping literal commands and evidence intact.
+英文維護請求不分大小寫，等同以下中文指令。詢問用法或引用指令只說明，不執行。兩種 Check 均唯讀。
+Check Playbook = 檢查 Playbook、Check weekly report format = 檢查週報格式、Update Playbook = 更新 Playbook、Repair Playbook = 修復 Playbook、Configure Playbook project roots = 設定 Playbook 專案目錄、Switch to shared Playbook = 切換為共用 Playbook。
+
+例如「請用繁體中文說明，提交摘要用英文」只指定摘要使用英文。既有安裝需載入含雙語規則的入口，自訂入口不會自動覆寫。
+
 本文件只負責 **AI Developer Playbook 的日常使用方式**。
 
 若尚未完成第一次導入，請先閱讀：[`docs/Installation.md`](./Installation.md)。

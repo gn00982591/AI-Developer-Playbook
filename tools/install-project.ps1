@@ -119,7 +119,7 @@ if (-not (Test-Path -LiteralPath $ProjectAgents)) {
     }
 
     $Workflows = @('update-playbook', 'security-workflow', 'code-comments', 'document-maintenance', 'project-progress', 'project-setup', 'main-specs') + $ReportWorkflows
-    # Upgrade only the unmodified v0.81 block, preserving custom instructions.
+    # Upgrade only known unmodified blocks, preserving custom instructions.
     $Pattern = '(?s)<!-- ai-developer-playbook:update-playbook -->.*?<!-- /ai-developer-playbook:update-playbook -->'
     $Blocks = [regex]::Matches($ExistingRules, $Pattern)
     if ($Blocks.Count -eq 1) {
@@ -129,7 +129,7 @@ if (-not (Test-Path -LiteralPath $ProjectAgents)) {
         if ($Normalized -cne $New.Replace("`r", '')) {
             $Legacy = Join-Path $PlaybookPath 'tools/legacy/update-v0.81.md'
             $Prior = Join-Path $PlaybookPath 'tools/legacy/update-v1.md'
-            $Known = @(foreach ($Path in $Legacy,$Prior) {
+            $Known = @(foreach ($Path in $Legacy,$Prior,(Join-Path $PlaybookPath 'tools/legacy/update-v2.md')) {
                 if (Test-Path -LiteralPath $Path) { [IO.File]::ReadAllText($Path).Replace("`r",'').Trim() }
             })
             if ($New -and $Normalized -cin $Known) {
