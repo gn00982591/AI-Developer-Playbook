@@ -473,3 +473,9 @@ Preset: system-design
 | 據點翻譯由 JSON 切換至 SQL | [New Feature](../presets/new-feature.md) 或 [Review Lite](../presets/review-lite.md) → [集中語系現況與資料來源切換](../agents/frontend.md#集中語系現況與資料來源切換)。 | 維護、按需載入與快取已實作，開發 API 仍讀寫 JSON，本機 SQL 表與種子已部署，SQL 接線與目標環境端到端驗收待完成。切換後以實際 API 保存並在重啟後查回，核對版本與快取，再驗部分失敗保留舊內容、重試及身分隔離。 |
 
 交接紀錄範例（虛構，待執行）：測試負責人在隔離 SQL 環境，以專案指定的遷移身分，用版本庫的升級腳本及含兩筆舊編號 42 的測試資料執行「驗證既有資料升級」。將實際命令、輸出及映射查詢存入原驗收紀錄。兩個來源皆可追到各自的新鍵，關聯一致且重跑無第二份映射時通過。目標庫部署與正式驗收另列。
+
+## 英文 Windows 相容性
+
+內部規則以繁體中文為準。新增腳本與檔案優先使用英文名稱，保留既有中文路徑與引用。文字使用 UTF-8，含非 ASCII 字元的 PowerShell 腳本加 BOM，以支援 Windows PowerShell 5.1。
+
+[英文 Windows 測試](../.github/workflows/english-windows.yml) 在 en-US 環境以 Windows PowerShell 和 PowerShell 7 驗證舊版安裝、升級、中文路徑、自訂規則保留及唯讀檢查。測試使用本機 Git 標籤與模擬的 Release 資訊，不驗證正式 GitHub 連線與字型顯示。

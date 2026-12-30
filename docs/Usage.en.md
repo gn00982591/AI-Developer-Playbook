@@ -32,3 +32,9 @@ English requests are case-insensitive. Asking what a command does only requests 
 - “Summarize this week’s work in English using the existing weekly report template.”
 
 To check language selection without changing files, ask “Check Playbook and explain the result in English”, then “請用繁體中文說明剛才的結果”. The second answer should reuse the findings without repeating the check.
+
+## English Windows compatibility
+
+The Chinese rules remain the source of truth. Use English names for new scripts and files. Keep existing Chinese paths intact. Save text as UTF-8 and include a BOM in PowerShell scripts containing non-ASCII text for Windows PowerShell 5.1.
+
+The [Windows workflow](../.github/workflows/english-windows.yml) checks en-US settings, installs an older revision, upgrades it and verifies read-only checks on Windows PowerShell and PowerShell 7. Local Git tags and simulated release metadata isolate the test from public releases. This does not verify live GitHub connectivity or font rendering.
