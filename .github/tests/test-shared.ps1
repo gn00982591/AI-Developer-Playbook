@@ -12,13 +12,15 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
     & $sync $a $b
     foreach ($root in $a,$b) {
       $skills = @(Get-ChildItem "$root/skills/*/SKILL.md")
-      if ($skills.Count -ne 9) { throw 'Wrong skill count' }
+      if ($skills.Count -ne 10) { throw 'Wrong skill count' }
+      if (![IO.File]::ReadAllText("$root/skills/pb-update/SKILL.md").Contains('agents/update-playbook.md')) { throw 'Missing update instructions' }
       foreach ($skill in $skills) {
         $body = [IO.File]::ReadAllText($skill.FullName)
         if ($root -eq $b) {
           if (!$body.Contains('disable-model-invocation: true')) { throw 'Claude policy' }
         } else {
           $ui = [IO.File]::ReadAllText("$($skill.DirectoryName)/agents/openai.yaml")
+          if ($skill.Directory.Name -eq 'pb-update' -and !$ui.Contains('display_name: "pb 更新 Playbook / Update Playbook"')) { throw 'Update label' }
           if (!$ui.Contains('allow_implicit_invocation: false')) { throw 'Codex policy' }
           $other = [IO.File]::ReadAllText("$b/skills/$($skill.Directory.Name)/SKILL.md")
           if ($body.Split('#')[1].Split('<')[0] -cne $other.Split('#')[1].Split('<')[0]) { throw 'Content mismatch' }

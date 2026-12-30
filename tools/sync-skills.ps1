@@ -3,8 +3,8 @@
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/playbook-io.ps1"
 $catalog = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$PSScriptRoot/skill-commands.json"))
-$names = 'pb-progress','pb-resume','pb-pending','pb-test','pb-finish','pb-query','pb-dms','pb-weekly','pb-issue'
-if ($catalog.Count -ne 9 -or (Compare-Object $names @($catalog.name) -CaseSensitive)) { throw 'Unexpected skill catalog' }
+$names = 'pb-progress','pb-resume','pb-pending','pb-test','pb-finish','pb-query','pb-dms','pb-weekly','pb-issue','pb-update'
+if ($catalog.Count -ne $names.Count -or (Compare-Object $names @($catalog.name) -CaseSensitive)) { throw 'Unexpected skill catalog' }
 
 function Get-SkillDigest([string]$Text) {
     $sha = [Security.Cryptography.SHA256]::Create()
@@ -73,4 +73,4 @@ foreach ($entry in $plan) {
     else { Save-BookText $entry.Path $entry.New -Expected $entry.Old -Backup }
     if (![IO.File]::ReadAllText($entry.Path).Equals($entry.New)) { throw "Skill verification failed: $($entry.Path)" }
 }
-Write-Output "Codex + Claude Code: 9 skills each / 各 9 個技能 ($($plan.Count) files changed)"
+Write-Output "Codex + Claude Code: $($names.Count) skills each / 各 $($names.Count) 個技能 ($($plan.Count) files changed)"
