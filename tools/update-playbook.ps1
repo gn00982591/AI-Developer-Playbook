@@ -226,9 +226,18 @@ try {
     $stage = 'Register'
     Save-Checkpoint $stage
     $log.Registration.SharedRules = 'Failed'
-    & (Join-Path $repo 'tools/register-shared.ps1') -CodexHome $homeDir -Report $log.Registration
-    if ($log.Registration.SharedRules -ne 'Verified' -or $log.Registration.Skills -ne 'Verified') {
-        throw 'Shared installation verification incomplete'
+    $register = Join-Path $repo 'tools/register-shared.ps1'
+    if ((Get-Command -Name $register).Parameters.ContainsKey('Report')) {
+        & $register -CodexHome $homeDir -Report $log.Registration
+        if ($log.Registration.SharedRules -ne 'Verified' -or $log.Registration.Skills -ne 'Verified') {
+            throw 'Shared installation verification incomplete'
+        }
+    } else {
+        # An older release can be the starting point of a fresh install or recovery.
+        & $register -CodexHome $homeDir
+        $log.Registration.SharedRules = 'Verified'
+        $log.Registration.Skills = 'LegacyUnverified'
+        Write-Warning 'Legacy release does not report client verification.'
     }
     $log.TargetVersion = $tag
     $log.RecoveryStatus = 'NotRequired'
@@ -266,9 +275,9 @@ try {
     }
     Save-Checkpoint Complete
     $log.Result = $result[-1].Coverage
-    $log.UpdateStatus = 'Complete'
+    $log.UpdateStatus = if ($log.Registration.Skills -eq 'Verified') { 'Complete' } else { 'Review' }
     $log.DeploymentStatus = $result[-1].DeploymentStatus
-    [pscustomobject]@{UpdateStatus='Complete'; RepositoryStatus=$log.RepositoryStatus; Registration=$log.Registration; RecoveryStatus=$log.RecoveryStatus; TargetVersion=$tag; LatestRelease=$latest; VersionStatus=$versionState; FollowUp=$followUp}
+    [pscustomobject]@{UpdateStatus=$log.UpdateStatus; RepositoryStatus=$log.RepositoryStatus; Registration=$log.Registration; RecoveryStatus=$log.RecoveryStatus; TargetVersion=$tag; LatestRelease=$latest; VersionStatus=$versionState; FollowUp=$followUp}
     $result
 } catch {
     $log.UpdateStatus = 'Failed'

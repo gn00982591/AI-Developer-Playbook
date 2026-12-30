@@ -54,6 +54,19 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
     if ($report.RetiredBackups.Count -ne 1 -or (Test-Path "$b/skills/pb-dms") -or
         (Get-FileHash (Join-Path $report.RetiredBackups[0] 'SKILL.md')).Hash -ne $hash -or
         $report.Preserved.Count -ne 1 -or !(Test-Path "$b/skills/pb-query/SKILL.md")) { throw 'Unsafe retirement' }
+    $retired = "$a/skills/pb-query"
+    [void][IO.Directory]::CreateDirectory("$retired/agents")
+    foreach ($yaml in $true,$false) {
+        $payload = if ($yaml) { '  default_prompt: "$pb-query example"' + "`n" } else { "---`nname: pb-query`n---`n" }
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { $digest = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($payload))).Replace('-','') }
+        finally { $sha.Dispose() }
+        if ($yaml) { [IO.File]::WriteAllText("$retired/agents/openai.yaml",$payload + "# playbook-v1 $digest`n") }
+        else { [IO.File]::WriteAllText("$retired/SKILL.md",$payload + "<!-- playbook-v1 $digest -->`n") }
+    }
+    & $sync $a $b -Report $report
+    if ($report.RetiredBackups.Count -ne 1 -or (Test-Path $retired) -or
+        !(Test-Path (Join-Path $report.RetiredBackups[0] 'agents/openai.yaml'))) { throw 'Codex retirement' }
     $catalogPath = "$book/tools/skill-commands.json"
     [IO.File]::WriteAllText($catalogPath,([IO.File]::ReadAllText($catalogPath)).Replace('List pending decisions','List unresolved decisions'))
     & $sync $a $b
