@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.90 - 2026-12-30
+
+## What's Changed
+* G20～G22 手動腳本配對、備份後複查與跨系統逆序復原演練 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/39
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.89...v0.90
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.90)
+
 ## v0.89 - 2026-12-30
 
 ## What's Changed
