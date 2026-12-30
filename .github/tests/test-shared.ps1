@@ -12,7 +12,7 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
     & $sync $a $b
     foreach ($root in $a,$b) {
       $skills = @(Get-ChildItem "$root/skills/*/SKILL.md")
-      if ($skills.Count -ne 10) { throw 'Wrong skill count' }
+      if ($skills.Count -ne 8 -or $skills.Directory.Name -contains 'pb-query' -or $skills.Directory.Name -contains 'pb-dms') { throw 'Wrong skill count' }
       if (![IO.File]::ReadAllText("$root/skills/pb-update/SKILL.md").Contains('agents/update-playbook.md')) { throw 'Missing update instructions' }
       foreach ($skill in $skills) {
         $body = [IO.File]::ReadAllText($skill.FullName)
@@ -20,6 +20,11 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
           if (!$body.Contains('disable-model-invocation: true')) { throw 'Claude policy' }
         } else {
           $ui = [IO.File]::ReadAllText("$($skill.DirectoryName)/agents/openai.yaml")
+          if ($skill.Directory.Name -eq 'pb-finish' -and !$ui.Contains('display_name: "pb 手動驗證到提交 / From manual verification to commit"')) { throw 'pb-finish label' }
+          if ($skill.Directory.Name -eq 'pb-issue' -and !$ui.Contains('display_name: "pb 問題與解決方案 / Issue and solution"')) { throw 'pb-issue label' }
+          if ($skill.Directory.Name -eq 'pb-progress' -and !$ui.Contains('display_name: "pd 更新Excel與MD / Update Excel and Markdown"')) { throw 'pb-progress label' }
+          if ($skill.Directory.Name -eq 'pb-weekly' -and !$ui.Contains('display_name: "pb 產生週報(en) / Generate weekly report (EN)"')) { throw 'pb-weekly label' }
+          if ($skill.Directory.Name -eq 'pb-test' -and !$ui.Contains('display_name: "pb 產生手動測試清單 / Generate manual test checklist"')) { throw 'pb-test label' }
           if ($skill.Directory.Name -eq 'pb-update' -and !$ui.Contains('display_name: "pb 更新 Playbook / Update Playbook"')) { throw 'Update label' }
           if (!$ui.Contains('allow_implicit_invocation: false')) { throw 'Codex policy' }
           $other = [IO.File]::ReadAllText("$b/skills/$($skill.Directory.Name)/SKILL.md")
