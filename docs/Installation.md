@@ -317,7 +317,7 @@ CMD 範例在 Git 成功後呼叫 PowerShell 登記資安入口。Snapshot 腳�
 
 ## 7. 驗證安裝
 
-涉及 SQL／BPCS 時，依[維護者建議第 18 項](security/SQL_Manual_Execution.md#維護者建議)核對生效規則。Snapshot 另確認 `.ai-rules/security/SQL_Manual_Execution.md` 可由載入的規則開啟。分開記錄文件安裝結果與第 15～17 項環境證據。
+涉及 SQL／BPCS 時，依[維護者建議第 18 項](security/SQL_Manual_Execution.md#維護者建議)核對生效規則。Snapshot 另確認 `.ai-rules/security/SQL_Manual_Execution.md` 可由載入的規則開啟。分開記錄文件安裝結果與第 15～17 項環境證據。 逐一核對同一適用版本的分流、本機隔離測試與部署文件（`SQL_Manual_Execution.md`、`Local_Database_Testing.md`、`套件建置與部署.md`），並從 Apply、Verify 和 SQL 入口檢查實際載入來源。版本不一致且未能核實相容性時，停用受影響的例外，列明缺漏，不覆寫專案。
 
 完成後至少確認：
 

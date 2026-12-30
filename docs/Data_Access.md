@@ -1,6 +1,6 @@
 # 資料存取與多資料庫索引
 
-Agent 直接操作資料庫僅限無副作用的唯讀查詢。一般變更依[手動流程](security/SQL_Manual_Execution.md)交付。僅限已授權且符合 [IIS 分環境發布條件](security/套件建置與部署.md#iis-分環境發布)的版本可由既有機制自動升級，DEV 可首次實測，正式發布須另獲授權及 DEV 通過證據。
+依[資料庫操作分流](security/SQL_Manual_Execution.md)確認授權、環境與副作用。
 
 本文件定義資料存取前置檢查、專案 MD 索引及同步流程。強制規則集中於 [Data Access Rules](../agents/data-access.md)，不建立新的頂層 Preset 或 Stage。
 
