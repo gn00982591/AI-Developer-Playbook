@@ -67,7 +67,7 @@ $result = @(& $updater)
 if (!($result | Where-Object { $_.UpdateStatus -eq 'Complete' -and $_.TargetVersion -eq 'v99000.2' })) { throw 'Upgrade failed' }
 Assert-Check Current $new
 $rules = [IO.File]::ReadAllText($entry,$utf8)
-foreach ($token in @($custom,'playbook-global:v3','Check Playbook = 檢查 Playbook','Update Playbook = 更新 Playbook')) {
+foreach ($token in @($custom,'playbook-global:v4','monthly-release-check.ps1','Check Playbook = 檢查 Playbook','Update Playbook = 更新 Playbook')) {
     if (!$rules.Contains($token)) { throw "Missing text: $token" }
 }
 $roots = @(ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$base/project-roots.json",$utf8)))
