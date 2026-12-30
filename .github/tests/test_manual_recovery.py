@@ -1,5 +1,6 @@
 """G19. Synthetic, process-local fixtures only. No deployment entry point."""
 import hashlib
+import re
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -344,3 +345,69 @@ class RecoveryChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.remaining()
         self.assertNotEqual(self.rows(), self.original)
+
+
+class ManualValidation(unittest.TestCase):
+    """Controlled baselines and trusted UTC clock ticks are synthetic inputs."""
+    def setUp(self):
+        self.files = {"apply": b"fixture A", "undo": b"fixture B", "config": b"v1"}
+        self.digests = self.hashes(self.files)
+        self.target = ("instance-A", "fixture", "tenant-1", "operator")
+        self.windows = {"apply": (10, 20), "undo": (15, 30)}
+        self.record = b"case1|fixture|1|applied\ncase1|fixture|2|restored"
+        self.checkpoint = (2, hashlib.sha256(self.record).digest())
+
+    @staticmethod
+    def hashes(files):
+        return {name: hashlib.sha256(data).digest() for name, data in files.items()}
+
+    def verify(self, files, target, direction, now, valid=True):
+        if self.hashes(files) != self.digests or target != self.target:
+            return False
+        if direction not in self.windows or now is None or valid is not True:
+            return False
+        start, end = self.windows[direction]
+        return start <= now < end
+
+    def trusted(self, record, observed):
+        if not record or observed != "restored":
+            return False
+        return (len(record.splitlines()), hashlib.sha256(record).digest()) == self.checkpoint
+
+    def test_changed_missing_extra_and_swapped_files(self):
+        for files in ({**self.files, "config": b"v2"}, {"apply": b"fixture A"},
+                      {**self.files, "extra": b"x"},
+                      {**self.files, "apply": b"fixture B", "undo": b"fixture A"}):
+            self.assertFalse(self.verify(files, self.target, "apply", 12))
+
+    def test_wrong_instance_database_tenant_or_identity(self):
+        for index in range(len(self.target)):
+            target = list(self.target)
+            target[index] = "other"
+            self.assertFalse(self.verify(self.files, tuple(target), "undo", 18))
+
+    def test_expiry_and_independent_undo_window(self):
+        for now, expected in ((None, False), (9, False), (10, True), (19, True), (20, False)):
+            self.assertEqual(self.verify(self.files, self.target, "apply", now), expected)
+        self.assertTrue(self.verify(self.files, self.target, "undo", 20))
+        self.assertFalse(self.verify(self.files, self.target, "undo", 30))
+        self.assertFalse(self.verify(self.files, self.target, "undo", 20, valid=False))
+
+    def test_lost_truncated_corrupted_or_stale_evidence(self):
+        for record in (None, b"", self.record[:-1], self.record.splitlines()[0],
+                       self.record.replace(b"case1", b"case2"), self.record + b"\nextra"):
+            self.assertFalse(self.trusted(record, "restored"))
+        self.assertFalse(self.trusted(self.record, "unknown"))
+        self.assertTrue(self.trusted(self.record, "restored"))
+
+    def test_manual_flow_does_not_cross_local_testing(self):
+        path = Path(__file__).resolve().parents[2] / "docs/security/SQL_Manual_Execution.md"
+        diagram = path.read_text(encoding="utf-8").split("```mermaid", 1)[1].split("```", 1)[0]
+        for node, expected in {
+            "Local": {"是": "T", "否": "C"},
+            "Gate": {"是": "I", "否": "G"},
+            "L": {"是": "N", "失敗或不明": "M"},
+            "Resume": {"是": "Undo", "否": "C"},
+        }.items():
+            edges = re.findall(rf"^\s*{node} -->\|([^|]+)\|\s*([A-Za-z]+)", diagram, re.M)
+            self.assertCountEqual(edges, expected.items())
