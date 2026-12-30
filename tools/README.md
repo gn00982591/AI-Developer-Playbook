@@ -42,3 +42,9 @@ PowerShell 範例請先進入 `D:\WorkGit\YFYTMSWeb\.agents\AI-Developer-Playboo
 - 不修改 Project 的 `AGENTS.md`。
 
 詳細說明請見 `docs/Preset_Sync.md`。
+
+## monthly-release-check.ps1
+
+共用安裝會在每月首次使用時檢查 GitHub 最新正式版。每個帳號在同一台電腦的各專案共用安裝目錄下的 `release-check-yyyy-MM.txt`。失敗也計入當月一次，可隨時手動「檢查 Playbook」。無新版時保持安靜，有新版僅提示「更新 Playbook」。明示唯讀、離線、手動維護與鎖版專案略過。
+
+Shared installs check the latest GitHub release on first use each local calendar month. Projects share one per-user, per-machine `release-check-yyyy-MM.txt` in the installation directory. Failures count as an attempt. “Check Playbook” remains available anytime. Only newer releases prompt “Update Playbook”. No automatic installation. Skip explicit read-only, offline, manual maintenance and pinned projects.
