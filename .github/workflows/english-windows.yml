@@ -1,0 +1,26 @@
+name: English Windows Playbook
+on:
+  push:
+    branches: [main, feature/playbook-zh-tw-en]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install, upgrade and check on en-US
+        shell: pwsh
+        env:
+          TEST_RUNNER_KIND: ${{ runner.environment }}
+        run: ${{ matrix.edition }} -NoProfile -NonInteractive -File ./tools/test-english-windows.ps1

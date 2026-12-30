@@ -15,7 +15,7 @@ $start
 收到「更新 Playbook」或「檢查 Playbook」時，先讀取「$repo\agents\update-playbook.md」，以該中央規則執行。共用安裝位於「$repo」。保留專案指定版本和 Snapshot。檢查時唯讀。
 $end
 "@
-$block = @"
+$v2 = @"
 $start
 <!-- playbook-global:v2 -->
 ## 共用 Playbook
@@ -23,6 +23,13 @@ $start
 收到「更新 Playbook」、「檢查 Playbook」、「檢查週報格式」、「修復 Playbook」、「設定 Playbook 專案目錄」或「切換為共用 Playbook」時，先讀「$repo\agents\update-playbook.md」。檢查時唯讀。
 $end
 "@
+$block = $v2.Replace('<!-- playbook-global:v2 -->','<!-- playbook-global:v3 -->').Replace($end,(@"
+回覆、進度與產出支援繁體中文（zh-TW）和 English（en）。依使用者明示的語言及範圍，其次依專案指定語言，否則跟隨本次請求的主要語言。混用不明時沿用對話語言，仍不明用繁體中文。保留指定格式、指令、路徑、識別字和原始錯誤。切換語言不修改設定或授權。
+Use Traditional Chinese or English as requested. “Reply in English” and「請用繁體中文」switch the conversation until changed unless limited to one response or deliverable. Translate explanations, keeping literal commands and evidence intact.
+英文維護請求不分大小寫，等同以下中文指令。詢問用法或引用指令只說明，不執行。兩種 Check 均唯讀。
+Check Playbook = 檢查 Playbook、Check weekly report format = 檢查週報格式、Update Playbook = 更新 Playbook、Repair Playbook = 修復 Playbook、Configure Playbook project roots = 設定 Playbook 專案目錄、Switch to shared Playbook = 切換為共用 Playbook。
+$end
+"@))
 if ((Get-BookPathKind $file) -eq 'Blocked') { throw 'Global entry unavailable' }
 $existed = Test-Path -LiteralPath $file
 $s = ''
@@ -42,7 +49,7 @@ if ($s.Contains($start) -or $s.Contains($end)) {
         throw "Ambiguous markers in $file"
     }
     $managed = $s.Substring($i,$j+$end.Length-$i).Replace("`r",'')
-    if (!$managed.Equals($v1.Replace("`r",'')) -and !$managed.Equals($block.Replace("`r",''))) { throw "Custom managed block in $file. Preserve and reconcile before retry." }
+    if (!$managed.Equals($v1.Replace("`r",'')) -and !$managed.Equals($v2.Replace("`r",'')) -and !$managed.Equals($block.Replace("`r",''))) { throw "Custom managed block in $file. Preserve and reconcile before retry." }
     $outside = $s.Remove($i,$j+$end.Length-$i)
     $new = $s.Substring(0,$i) + $block + $s.Substring($j+$end.Length)
 } else {

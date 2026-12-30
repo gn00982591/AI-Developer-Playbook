@@ -1,5 +1,7 @@
 # AI Developer Playbook
 
+[繁體中文](docs/Usage.md) · [English](docs/Usage.en.md)
+
 個人的 AI 開發工作方法與規則母版。
 
 ### Windows 首次共用安裝
