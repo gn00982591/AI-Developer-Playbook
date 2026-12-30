@@ -137,3 +137,120 @@ class Settings(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.restore()
         self.assertEqual(self.live.read_bytes(), b"later")
+
+
+class ManualPackage(unittest.TestCase):
+    """A fixed reviewed pair, never an interpreter for supplied SQL."""
+    forward = "UPDATE item SET value='new', rev=2 WHERE id=1 AND value='old' AND rev=1"
+    reverse = "UPDATE item SET value='old', rev=1 WHERE id=1 AND value='new' AND rev=2"
+
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.db.executescript("""
+            CREATE TABLE item(id INTEGER PRIMARY KEY, value TEXT, rev INTEGER);
+            INSERT INTO item VALUES(1,'old',1);
+        """)
+        self.backup = self.inspect()
+        self.approved = ("fixture", "v1", "step1", self.forward, self.reverse)
+
+    def inspect(self):
+        return self.db.execute("SELECT * FROM item ORDER BY id").fetchall()
+
+    def check(self, pairs):
+        if pairs != [self.approved]:
+            raise ValueError("pair mismatch")
+        if self.inspect() != self.backup:
+            raise ValueError("stale preview")
+
+    def run_step(self, sql):
+        with self.db:
+            if self.db.execute(sql).rowcount != 1:
+                raise ValueError("stale write")
+
+    def test_reviewed_pair_round_trip(self):
+        self.check([self.approved])
+        self.run_step(self.forward)
+        self.assertEqual(self.inspect(), [(1, "new", 2)])
+        self.run_step(self.reverse)
+        self.assertEqual(self.inspect(), self.backup)
+
+    def test_reject_mixed_missing_duplicate_or_swapped(self):
+        a = self.approved
+        for pairs in ([], [a, a], [a[:-1]], [a[:3] + (self.reverse, self.forward)],
+                      [("other",) + a[1:]], [(a[0], "v2") + a[2:]],
+                      [a[:-1] + (self.reverse.replace("id=1", "id=2"),)]):
+            with self.subTest(pairs=pairs), self.assertRaisesRegex(ValueError, "pair"):
+                self.check(pairs)
+            self.assertEqual(self.inspect(), self.backup)
+
+    def test_post_backup_drift(self):
+        for sql in ("UPDATE item SET id=3", "UPDATE item SET rev=3",
+                    "UPDATE item SET value='later'", "INSERT INTO item VALUES(2,'extra',1)"):
+            with self.subTest(sql=sql):
+                self.db.execute(sql)
+                changed = self.inspect()
+                with self.assertRaisesRegex(ValueError, "preview"):
+                    self.check([self.approved])
+                self.assertEqual(self.inspect(), changed)
+                self.db.rollback()
+
+    def test_edit_between_recheck_and_write(self):
+        self.check([self.approved])
+        self.run_step("UPDATE item SET rev=4")
+        with self.assertRaisesRegex(ValueError, "stale write"):
+            self.run_step(self.forward)
+        self.assertEqual(self.inspect(), [(1, "old", 4)])
+
+
+class Dependencies(unittest.TestCase):
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.db.executescript("""
+            PRAGMA foreign_keys = ON;
+            CREATE TABLE parent(id INTEGER PRIMARY KEY);
+            CREATE TABLE detail(id INTEGER PRIMARY KEY, owner INTEGER REFERENCES parent);
+            INSERT INTO parent VALUES(1),(2);
+            INSERT INTO detail VALUES(10,1),(20,2);
+        """)
+        self.external = "unknown"
+
+    def state(self):
+        return (self.db.execute("SELECT * FROM parent ORDER BY id").fetchall(),
+                self.db.execute("SELECT * FROM detail ORDER BY id").fetchall())
+
+    def undo(self, statement):
+        if self.external not in ("compensated", "never applied"):
+            raise ValueError("external effect unresolved")
+        with self.db:
+            if self.db.execute(statement).rowcount != 1:
+                raise ValueError("unexpected scope")
+
+    child = "DELETE FROM detail WHERE id=10 AND owner=1"
+    parent = "DELETE FROM parent WHERE id=1"
+
+    def test_unknown_or_failed_compensation_preserves_chain(self):
+        initial = self.state()
+        for status in ("unknown", "applied", "compensation failed"):
+            self.external = status
+            with self.assertRaises(ValueError):
+                self.undo(self.child)
+            self.assertEqual(self.state(), initial)
+
+    def test_reverse_order_after_confirmed_compensation(self):
+        self.external = "compensated"
+        initial = self.state()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.undo(self.parent)
+        self.assertEqual(self.state(), initial)
+        self.undo(self.child)
+        self.assertEqual(self.state(), ([(1,), (2,)], [(20, 2)]))
+        self.undo(self.parent)
+        self.assertEqual(self.state(), ([(2,)], [(20, 2)]))
+
+    def test_skip_external_when_confirmed_absent(self):
+        self.external = "never applied"
+        self.undo(self.child)
+        self.undo(self.parent)
+        self.assertEqual(self.state(), ([(2,)], [(20, 2)]))
