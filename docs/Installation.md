@@ -1,7 +1,7 @@
 # Installation
 ## 共用技能 / Shared skills
 
-Windows 共用安裝與「更新 Playbook」會從 [commands.json](../skills/commands.json) 同步下列指令。僅手動呼叫，檢查與預演不寫入。重開對話後可用唯讀的 `$pb-pending` 或 `/pb-pending` 檢查待決事項。
+Windows 共用安裝與「更新 Playbook」會從 [skill-commands.json](../tools/skill-commands.json) 同步下列指令。僅手動呼叫，檢查與預演不寫入。重開對話後可用唯讀的 `$pb-pending` 或 `/pb-pending` 檢查待決事項。
 Windows shared installation and “Update Playbook” sync these explicit-only skills. Check and DryRun do not write. Start a fresh session and use the read-only pending command to list decisions.
 
 | Codex | Claude Code | 繁體中文 / English |

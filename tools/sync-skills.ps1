@@ -2,7 +2,7 @@
     [string]$ClaudeHome = $(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }))
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/playbook-io.ps1"
-$catalog = @(ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$PSScriptRoot/../skills/commands.json")))
+$catalog = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$PSScriptRoot/skill-commands.json"))
 $names = 'pb-progress','pb-resume','pb-pending','pb-test','pb-finish','pb-query','pb-dms','pb-weekly','pb-issue'
 if ($catalog.Count -ne 9 -or (Compare-Object $names @($catalog.name) -CaseSensitive)) { throw 'Unexpected skill catalog' }
 

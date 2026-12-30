@@ -100,3 +100,40 @@ jobs:
         if: matrix.shell == 'pwsh'
         shell: pwsh
         run: ./.github/tests/stress-progress.ps1
+
+  skills:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - shell: ${{ matrix.shell }}
+        run: |
+          $a = Join-Path $env:RUNNER_TEMP 'codex-test'
+          $b = Join-Path $env:RUNNER_TEMP 'claude-test'
+          $sync = (Resolve-Path tools/sync-skills.ps1).Path
+          & $sync $a $b
+          foreach ($root in $a,$b) {
+            $skills = @(Get-ChildItem "$root/skills/*/SKILL.md")
+            if ($skills.Count -ne 9) { throw 'Wrong skill count' }
+            foreach ($skill in $skills) {
+              $body = [IO.File]::ReadAllText($skill.FullName)
+              if ($root -eq $b) {
+                if (!$body.Contains('disable-model-invocation: true')) { throw 'Claude policy' }
+              } else {
+                $ui = [IO.File]::ReadAllText("$($skill.DirectoryName)/agents/openai.yaml")
+                if (!$ui.Contains('allow_implicit_invocation: false')) { throw 'Codex policy' }
+                $other = [IO.File]::ReadAllText("$b/skills/$($skill.DirectoryName)/SKILL.md")
+                if ($body.Split('#')[1].Split('<')[0] -cne $other.Split('#')[1].Split('<')[0]) { throw 'Content mismatch' }
+              }
+            }
+          }
+          if ((& $sync $a $b) -notmatch '0 files changed') { throw 'Not idempotent' }
+          $file = "$b/skills/pb-test/SKILL.md"
+          [IO.File]::AppendAllText($file,'custom')
+          try { & $sync $a $b; throw 'Expected conflict' }
+          catch { if ($_.Exception.Message -notlike 'Custom skill preserved*') { throw } }
+          if (![IO.File]::ReadAllText($file).EndsWith('custom')) { throw 'Lost edits' }
