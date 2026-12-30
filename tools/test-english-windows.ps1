@@ -50,7 +50,9 @@ function Assert-Check([string]$Expected,[string]$Head) {
     $before = @(Get-TestSnapshot)
     $output = @(& $updater -Check)
     $status = @($output | Where-Object { $_.Head })
-    $scan = @($output | Where-Object { $_.VersionStatus })
+    $scan = @($output | Where-Object { $_.PSObject.Properties['Projects'] })
+    $details = @($output | Where-Object { $_.PSObject.Properties['Project'] })
+    if ($details.Count -ne 1 -or $details[0].Project -cne $project -or $details[0].VersionStatus -ne $Expected) { throw 'Unexpected project or version' }
     if ($status.Count -ne 1 -or $status[0].Head -ne $Head -or !$status[0].GlobalEntry -or !$status[0].ValidCheckout -or $status[0].Dirty -or $status[0].Missing.Count -or $status[0].RemoteError) { throw 'Invalid checkout or registration' }
     if ($scan.Count -ne 1 -or $scan[0].VersionStatus -ne $Expected -or $scan[0].Projects -ne 1 -or $scan[0].Errors.Count -or $scan[0].Scope -notcontains $scope) { throw "Unexpected deployment scan: $($scan | ConvertTo-Json -Depth 4)" }
     if (Compare-Object $before @(Get-TestSnapshot)) { throw 'Check changed files' }
