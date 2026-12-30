@@ -42,6 +42,13 @@ def version(tag):
     return tuple(int(part) for part in TAG.fullmatch(tag).groups("0"))
 
 
+def next_tag(highest):
+    # First untagged push after the 0.x series starts 1.0. Reserved tags stay intact.
+    if highest[0] == 0:
+        return "v1.0"
+    return f"v{highest[0]}.{highest[1] + 1}"
+
+
 def version_tags():
     by_commit = {}
     refs = output("git", "for-each-ref", "--sort=version:refname",
@@ -243,7 +250,7 @@ def main():
             continue
 
         if not tag:
-            tag = f"v{highest[0]}.{highest[1] + 1}"
+            tag = next_tag(highest)
             highest = version(tag)
             # Reserve the version on the exact push target, so retries reuse it after a partial failure.
             api("git/refs", method="POST", data={"ref": f"refs/tags/{tag}", "sha": sha})

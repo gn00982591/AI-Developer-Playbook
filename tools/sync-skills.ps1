@@ -1,5 +1,11 @@
 ﻿param([Parameter(Mandatory)][string]$CodexHome,
-    [string]$ClaudeHome = $(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }))
+    [string]$ClaudeHome = $(if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }),
+    [System.Collections.IDictionary]$Report = @{})
+$Report.RetiredBackups = @()
+$Report.Preserved = @()
+$Report.Codex = 'Pending'
+$Report.Claude = 'Pending'
+$expected = @{}
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/playbook-io.ps1"
 $catalog = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$PSScriptRoot/skill-commands.json"))
@@ -18,6 +24,7 @@ function New-SkillPlan($Path,$Body,$Legacy,[bool]$Yaml) {
     $prefix = if ($Yaml) { '# playbook-v1 ' } else { '<!-- playbook-v1 ' }
     $suffix = if ($Yaml) { '' } else { ' -->' }
     $new = $Body + $prefix + (Get-SkillDigest $Body) + $suffix + "`n"
+    $expected[$Path] = $new
     $old = $null
     if ([IO.File]::Exists($Path)) {
         $old = [IO.File]::ReadAllText($Path)
@@ -29,6 +36,58 @@ function New-SkillPlan($Path,$Body,$Legacy,[bool]$Yaml) {
         }
     }
     [pscustomobject]@{Path=$Path; New=$new; Old=$old}
+}
+
+function Test-RetiredFile($Path,$Name,[bool]$Yaml) {
+    if ((Get-BookPathKind $Path) -ne 'Local' -or ![IO.File]::Exists($Path)) { return $false }
+    $text = [IO.File]::ReadAllText($Path)
+    $prefix = if ($Yaml) { '# playbook-v1 ' } else { '<!-- playbook-v1 ' }
+    $suffix = if ($Yaml) { '' } else { ' -->' }
+    $pos = $text.LastIndexOf($prefix,[StringComparison]::Ordinal)
+    if ($pos -le 0) { return $false }
+    $body = $text.Substring(0,$pos)
+    if (!$text.Substring($pos).Equals($prefix + (Get-SkillDigest $body) + $suffix + "`n")) { return $false }
+    if ($Yaml) { return $body.Contains('default_prompt: "$' + $Name + ' ') }
+    return $body.StartsWith("---`nname: $Name`n",[StringComparison]::Ordinal)
+}
+
+function Test-RetiredFolder($Dir,$Name,$Claude) {
+    if (!(Test-RetiredFile (Join-Path $Dir 'SKILL.md') $Name $false)) { return $false }
+    if (!$Claude -and !(Test-RetiredFile (Join-Path $Dir 'agents/openai.yaml') $Name $true)) { return $false }
+    # Only generated files and their existing GUID backups may travel together.
+    foreach ($child in Get-ChildItem -LiteralPath $Dir -Force) {
+        if ((Get-BookPathKind $child.FullName) -ne 'Local') { return $false }
+        if ($child.PSIsContainer) {
+            if ($Claude -or $child.Name -cne 'agents') { return $false }
+            foreach ($ui in Get-ChildItem -LiteralPath $child.FullName -Force) {
+                if ($ui.PSIsContainer -or (Get-BookPathKind $ui.FullName) -ne 'Local' -or
+                    $ui.Name -cnotmatch '^openai\.yaml(\.[0-9a-f-]{36}\.bak)?$') { return $false }
+            }
+        } elseif ($child.Name -cnotmatch '^SKILL\.md(\.[0-9a-f-]{36}\.bak)?$') { return $false }
+    }
+    return $true
+}
+
+function Move-RetiredSkills($Root,[bool]$Claude) {
+    foreach ($name in 'pb-dms','pb-query') {
+        $dir = Join-Path $Root "skills/$name"
+        if ((Get-BookPathKind $dir) -ne 'Local') { throw "Unsafe skill path: $dir" }
+        if (!(Test-Path -LiteralPath $dir)) { continue }
+        if (!(Test-RetiredFolder $dir $name $Claude)) {
+            $Report.Preserved += $dir
+            Write-Warning "Custom or unknown skill preserved / 保留自訂或來源不明技能: $dir"
+            continue
+        }
+        $backup = Join-Path $Root "disabled-skills/$name.$([guid]::NewGuid())"
+        if ((Get-BookPathKind $backup) -ne 'Local') { throw "Unsafe backup: $backup" }
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($backup))
+        [IO.Directory]::Move($dir,$backup)
+        $Report.RetiredBackups += $backup
+        Write-Information "Backup: $backup" -InformationAction Continue
+        if ((Test-Path -LiteralPath $dir) -or !(Test-RetiredFolder $backup $name $Claude)) {
+            throw "Retired skill backup verification failed: $backup"
+        }
+    }
 }
 
 if (![IO.Path]::IsPathRooted($ClaudeHome) -or [IO.Path]::GetFullPath($ClaudeHome) -eq [IO.Path]::GetFullPath($CodexHome)) { throw 'Use distinct absolute skill homes' }
@@ -49,7 +108,8 @@ $plan = @(foreach ($item in $catalog) {
         $legacy = if ($isClaude) { $null } else { $item.legacyMd }
         $md = "---`nname: $name`ndescription: ""$title""`n${policy}---`n`n# $title`n`n$rules`n`n$($item.zh)`n`n$($item.en)`n"
         if ((Test-Path -LiteralPath $dir) -and ![IO.File]::Exists($path) -and
-            ($isClaude -or ![IO.File]::Exists((Join-Path $dir 'agents/openai.yaml')))) { throw "Reserved skill directory: $dir" }
+            ($isClaude -or ![IO.File]::Exists((Join-Path $dir 'agents/openai.yaml'))) -and
+            @(Get-ChildItem -LiteralPath $dir -Force).Count -gt 0) { throw "Reserved skill directory: $dir" }
         if (!$isClaude) {
             $ui = @"
 interface:
@@ -68,5 +128,24 @@ foreach ($entry in $plan) {
     if ($null -eq $entry.Old) { Save-BookText $entry.Path $entry.New -NewOnly }
     else { Save-BookText $entry.Path $entry.New -Expected $entry.Old -Backup }
     if (![IO.File]::ReadAllText($entry.Path).Equals($entry.New)) { throw "Skill verification failed: $($entry.Path)" }
+}
+if ($expected.Count -ne 3 * $names.Count) { throw 'Incomplete skill manifest' }
+foreach ($client in 'Codex','Claude') {
+    $claude = $client -eq 'Claude'
+    $root = if ($claude) { $ClaudeHome } else { $CodexHome }
+    $Report[$client] = 'Failed'
+    Move-RetiredSkills $root $claude
+    foreach ($name in $names) {
+        $files = @('SKILL.md')
+        if (!$claude) { $files += 'agents/openai.yaml' }
+        foreach ($file in $files) {
+            $path = Join-Path (Join-Path $root "skills/$name") $file
+            if ((Get-BookPathKind $path) -ne 'Local' -or ![IO.File]::ReadAllText($path).Equals($expected[$path])) {
+                throw "Skill verification failed: $path"
+            }
+        }
+    }
+    $Report[$client] = "Verified ($($names.Count))"
+    Write-Information "$client skills: $($Report[$client])" -InformationAction Continue
 }
 Write-Output "Codex + Claude Code: $($names.Count) skills each / 各 $($names.Count) 個技能 ($($plan.Count) files changed)"

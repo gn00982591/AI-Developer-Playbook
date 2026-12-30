@@ -32,6 +32,28 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
         }
       }
     }
+    # Partial installations must heal even when no release changes.
+    [IO.File]::Delete("$a/skills/pb-test/agents/openai.yaml")
+    [IO.File]::Delete("$b/skills/pb-test/SKILL.md")
+    $report = @{}
+    & $sync $a $b -Report $report
+    if ($report.Codex -ne 'Verified (8)' -or $report.Claude -ne 'Verified (8)' -or
+        !(Test-Path "$a/skills/pb-test/agents/openai.yaml") -or !(Test-Path "$b/skills/pb-test/SKILL.md")) { throw 'Missing skill repair' }
+    foreach ($name in 'pb-query','pb-dms') {
+        $folder = "$b/skills/$name"
+        [void][IO.Directory]::CreateDirectory($folder)
+        $payload = "---`nname: $name`n---`n"
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try { $digest = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($payload))).Replace('-','') }
+        finally { $sha.Dispose() }
+        [IO.File]::WriteAllText("$folder/SKILL.md",$payload + "<!-- playbook-v1 $digest -->`n")
+    }
+    [IO.File]::AppendAllText("$b/skills/pb-query/SKILL.md",'custom')
+    $hash = (Get-FileHash "$b/skills/pb-dms/SKILL.md").Hash
+    & $sync $a $b -Report $report
+    if ($report.RetiredBackups.Count -ne 1 -or (Test-Path "$b/skills/pb-dms") -or
+        (Get-FileHash (Join-Path $report.RetiredBackups[0] 'SKILL.md')).Hash -ne $hash -or
+        $report.Preserved.Count -ne 1 -or !(Test-Path "$b/skills/pb-query/SKILL.md")) { throw 'Unsafe retirement' }
     $catalogPath = "$book/tools/skill-commands.json"
     [IO.File]::WriteAllText($catalogPath,([IO.File]::ReadAllText($catalogPath)).Replace('List pending decisions','List unresolved decisions'))
     & $sync $a $b
@@ -141,6 +163,10 @@ $tracker = "$project/tracker.xlsx"
 $trackerHash = (Get-FileHash $tracker).Hash
 $again = @(& "$checkout/tools/update-playbook.ps1" | Where-Object { $_.Project })
 if ($again.Count -ne 2 -or 'Different' -notin $again.ProjectWeekly) { throw 'Already current scan' }
+$verified = [IO.File]::ReadAllText("$shared/logs/last-update.json") | ConvertFrom-Json
+if ($verified.RepositoryStatus -ne 'Verified' -or $verified.Registration.SharedRules -ne 'Verified' -or
+    $verified.Registration.Skills -ne 'Verified' -or $verified.Registration.Clients.Claude -ne 'Verified (8)' -or
+    $verified.Registration.Clients.Codex -ne 'Verified (8)') { throw 'Incomplete update report' }
 $projectScan = @($again | Where-Object { $_.Project -eq $project })
 if ($projectScan[0].ProgressStatus -ne 'Match' -or (Get-FileHash $tracker).Hash -ne $trackerHash) { throw 'Progress scan on daily update' }
 [IO.File]::WriteAllText($file,$first)

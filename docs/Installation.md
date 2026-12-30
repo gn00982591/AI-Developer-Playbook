@@ -23,7 +23,11 @@ Codex 顯示名稱 / Codex display names
 - `$pb-weekly` — pb 產生週報(en) / Generate weekly report (EN)
 - `$pb-test` — pb 產生手動測試清單 / Generate manual test checklist
 
-同步不再安裝 `pb-query`、`pb-dms`，既有副本保留。 / Sync no longer installs `pb-query` or `pb-dms`. Existing copies are preserved.
+自 v1.0 起，即使版本相同，正式更新也會補裝缺檔，逐檔回讀兩套技能。查看 `logs/last-update.json` 的 `RepositoryStatus`、`Registration.SharedRules`、`Registration.Skills` 及 `Registration.Clients`。從舊版首次升級時以主控台驗證輸出為準。必要步驟失敗時修正列出的問題，重跑「更新 Playbook」。檢查與預演不寫入。
+From v1.0, updates repair missing files and read back both clients even on the same version. Check the repository, shared rules, skills and client fields above in the log. For the first upgrade from an older runner use console verification. Resolve required failures and rerun “Update Playbook”. Check and DryRun stay read-only.
+
+僅將可驗證且未修改的 `pb-query`、`pb-dms` 移至各自設定目錄的 `disabled-skills/<名稱>.<GUID>`。自訂或不明副本留在原處。復原時關閉客戶端，確認原路徑不存在，再將紀錄中的備份資料夾移回 `skills/<名稱>`，重開並核對指令。
+Only verified, unmodified retired skills move to each client's `disabled-skills/<name>.<GUID>`. Custom or unknown copies stay in place. To restore, close the client, verify the original path is absent, move the logged backup back to `skills/<name>`, reopen and check the command.
 
 預設位置為 `~/.codex/skills` 和 `~/.claude/skills`，沿用 Codex 安裝設定與 CLAUDE_CONFIG_DIR。僅接管完全相符的初版 Codex 檔案。衝突時先將提示的自訂技能資料夾移到技能目錄外保存，再重跑更新。復原時關閉用戶端，將新技能資料夾移出，放回原資料夾，或以輸出列出的 .bak 還原對應檔案。重新開啟後核對指令及內容。
 Defaults are `~/.codex/skills` and `~/.claude/skills`, respecting the Codex installation settings and CLAUDE_CONFIG_DIR. Only exact original Codex files are adopted. On conflict preserve the named custom folder outside skills before retrying. To undo, close clients, move the new folders out and restore original folders or the corresponding reported .bak files. Reopen and verify commands and contents.

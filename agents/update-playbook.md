@@ -44,6 +44,9 @@ Check Playbook = 檢查 Playbook、Check weekly report format = 檢查週報格�
 
 ### 更新結果驗收
 
+- 分列 Repository、共用入口、Codex 與 Claude Code 驗證、淘汰備份與保留項目。舊版首次升級查主控台輸出。缺任何必要驗證不得宣稱全部成功。只有正式更新可補裝與移出已驗證的淘汰技能。
+- Report repository, shared rules, each client's verification, retired backups and preserved items separately. For older runners check console output. Never claim full success without all required evidence. Only actual installation or update may repair or retire managed skills.
+
 - ScopeConflict 非空時保留 AGENTS.md 與 JSON。列出只在舊設定出現的路徑，確認應保留的目錄後依 docs/Installation.md 增補，再驗證及更新。不得擅自刪除或擴大掃描範圍。
 - 復原後分別說明 RecoveryStatus、TargetVersion、LatestRelease、VersionStatus。FollowUp 表示會繼續一輪更新，採最後一輪的結果。若查不到最新版本，回報 Unknown。
 - 分開回報 UpdateStatus、ScanCoverage、DeploymentStatus 及實際交付驗收。Pending、Different、Expected 合計應等於 Projects。不要把預期生效或已讀完範圍寫成已驗證生效。
