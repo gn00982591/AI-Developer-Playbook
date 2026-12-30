@@ -70,5 +70,13 @@
     "en": "Read only. Summarize supplied evidence briefly in plain English under ■Issue Summary, ■Investigation, ■Solution. Distinguish proposed fixes from verified outcomes.",
     "legacyMd": "D6F81307A6ACE4D234F8077618E9DD79B650FC53020BF769712FD219D28D9E4D",
     "legacyUi": "93CA4902968A64CF02952D56E30E7D6BF2EC554A65E58E3FFC03C266DF7FFD23"
+  },
+  {
+    "name": "pb-update",
+    "title": "更新 Playbook / Update Playbook",
+    "zh": "先讀取適用的 agents/update-playbook.md，依「更新 Playbook」流程執行。預設更新共用安裝至最新正式版，保留鎖版與自訂規則。唯讀檢查專案，分別回報前後版本、驗證結果及待確認項目。",
+    "en": "Read the applicable agents/update-playbook.md first and follow Update Playbook. Default to the latest stable shared release. Preserve pins and custom rules. Check projects read-only. Report versions before and after, verification results and pending items separately.",
+    "legacyMd": null,
+    "legacyUi": null
   }
 ]

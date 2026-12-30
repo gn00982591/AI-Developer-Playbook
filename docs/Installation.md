@@ -6,6 +6,7 @@ Windows shared installation and “Update Playbook” sync these explicit-only s
 
 | Codex | Claude Code | 繁體中文 / English |
 |---|---|---|
+| `$pb-update` | `/pb-update` | 更新 Playbook / Update Playbook |
 | `$pb-progress` | `/pb-progress` | 更新進度 / Update progress |
 | `$pb-resume` | `/pb-resume` | 接續專案 / Resume project |
 | `$pb-pending` | `/pb-pending` | 待確認事項 / List pending decisions |
