@@ -39,6 +39,11 @@ Follow project AGENTS.md, CLAUDE.md and applicable Playbook rules. Without a pro
 $plan = @(foreach ($item in $catalog) {
     $name = $item.name
     $title = $item.title
+    $displayName = if ($name -eq 'pb-finish') {
+        'pb 手動驗證完成 / Manual verification passed'
+    } else {
+        "pb $title"
+    }
     foreach ($isClaude in $false,$true) {
         $root = if ($isClaude) { $ClaudeHome } else { $CodexHome }
         $dir = Join-Path $root "skills/$name"
@@ -52,7 +57,7 @@ $plan = @(foreach ($item in $catalog) {
         if (!$isClaude) {
             $ui = @"
 interface:
-  display_name: "$title"
+  display_name: "$displayName"
   short_description: "Playbook · $title"
   default_prompt: "`$$name $title"
 policy:
