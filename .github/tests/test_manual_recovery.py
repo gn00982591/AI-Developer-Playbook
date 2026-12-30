@@ -405,9 +405,98 @@ class ManualValidation(unittest.TestCase):
         diagram = path.read_text(encoding="utf-8").split("```mermaid", 1)[1].split("```", 1)[0]
         for node, expected in {
             "Local": {"是": "T", "否": "C"},
-            "Gate": {"是": "I", "否": "G"},
+            "Gate": {"是": "Claim", "否": "G"},
+            "Claim": {"是": "I", "否或未知": "M"},
+            "Safe": {"是": "H", "否": "G"},
+            "Undo": {"完成": "VerifyUndo", "中斷或不明": "M"},
+            "VerifyUndo": {"是": "Restored", "否": "M"},
             "L": {"是": "N", "失敗或不明": "M"},
             "Resume": {"是": "Undo", "否": "C"},
         }.items():
             edges = re.findall(rf"^\s*{node} -->\|([^|]+)\|\s*([A-Za-z]+)", diagram, re.M)
             self.assertCountEqual(edges, expected.items())
+
+
+class DeliveryRegression(unittest.TestCase):
+    def setUp(self):
+        import runpy
+        self.root = Path(__file__).resolve().parents[2]
+        tool = runpy.run_path(str(self.root / "tools/check_manual.py"))
+        self.check = tool["check"]
+        self.fields = tool["schema"]()
+        self.rows = [f"| {key} | fixture-{n} |" for n, key in enumerate(self.fields)]
+
+    def test_complete_and_each_missing_field(self):
+        self.assertEqual(self.check("\n".join(self.rows), self.fields), [])
+        for n, key in enumerate(self.fields):
+            rows = self.rows[:n] + self.rows[n+1:]
+            self.assertIn("缺少 " + key, self.check("\n".join(rows), self.fields))
+
+    def test_invalid_rows_do_not_echo_content(self):
+        for row in (self.rows[0], "| 案件與授權 | |", "| 案件與授權 | 不適用：無 |",
+                    "| 案件與授權 | TODO |", "| secret | secret |",
+                    f"| 案件與授權 | {self.fields['案件與授權']} |"):
+            rows = self.rows + [row] if row == self.rows[0] else self.rows[1:] + [row]
+            errors = self.check("\n".join(rows), self.fields)
+            self.assertTrue(errors)
+            self.assertNotIn("secret", str(errors))
+
+    def test_shared_manual_links_and_fields(self):
+        doc = self.root / "docs/security/敏感資料與稽核復原.md"
+        headings = doc.read_text(encoding="utf-8").splitlines()
+        for entry, prefix in (("agents/core.md", "../docs/security/"),
+                              ("docs/security/SQL_Manual_Execution.md", "")):
+            content = (self.root / entry).read_text(encoding="utf-8")
+            for heading in ("手動交付範本", "執行前核驗", "手動變更檢查表", "手動交付完整性與並行防護"):
+                self.assertIn("## " + heading, headings)
+                self.assertIn(f"]({prefix}{doc.name}#{heading})", content)
+        self.assertEqual(set(self.fields), set(
+            "案件與授權 執行前核驗 復原紀錄可信度 預查與停止條件 同案互斥 備份保護 正向操作（尚未執行） "
+            "正向驗收 反向操作（尚未執行） 復原驗收 中斷續作 結案".split()))
+
+
+class ExclusiveExecution(unittest.TestCase):
+    def test_two_operators_and_replay(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Barrier, Lock
+
+        gate = Barrier(2)
+        mutex = Lock()
+        active = {}
+        completed = set()
+        changes = []
+
+        def claim(actor, target, direction):
+            with mutex:
+                if target in active or (target, direction) in completed:
+                    return False
+                active[target] = (actor, direction)
+                return True
+
+        def commit(actor, target, direction):
+            with mutex:
+                if active.get(target) != (actor, direction):
+                    return False
+                changes.append((target, direction))
+                completed.add((target, direction))
+                del active[target]
+                return True
+
+        def compete(actor):
+            gate.wait(timeout=10)
+            return claim(actor, "A", "apply")
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            results = list(pool.map(compete, ("one", "two")))
+        self.assertEqual(sum(results), 1)
+        winner, other = ("one", "two") if results[0] else ("two", "one")
+        self.assertFalse(claim(other, "A", "undo"))
+        self.assertFalse(commit(other, "A", "apply"))
+        self.assertTrue(claim(other, "B", "apply"))
+        self.assertTrue(commit(other, "B", "apply"))
+        self.assertTrue(commit(winner, "A", "apply"))
+        self.assertFalse(claim(other, "A", "apply"))
+        self.assertTrue(claim(other, "A", "undo"))
+        self.assertTrue(commit(other, "A", "undo"))
+        self.assertFalse(claim(winner, "A", "undo"))
+        self.assertEqual(changes, [("B", "apply"), ("A", "apply"), ("A", "undo")])
