@@ -12,6 +12,7 @@
         - [tests/test-progress.ps1](../.github/tests/test-progress.ps1)
         - [tests/test-shared.ps1](../.github/tests/test-shared.ps1)
         - [tests/test-snapshot.ps1](../.github/tests/test-snapshot.ps1)
+        - [tests/test_manual_recovery.py](../.github/tests/test_manual_recovery.py)
         - [tests/test_playbook.py](../.github/tests/test_playbook.py)
         - [workflows/release.yml](../.github/workflows/release.yml)
         - [workflows/verify-playbook.yml](../.github/workflows/verify-playbook.yml)
