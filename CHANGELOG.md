@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.97 - 2026-12-30
+
+## What's Changed
+* 共用安裝及更新同步九個中英技能 / Sync nine bilingual Codex and Claude Code skills by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/46
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.96...v0.97
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.97)
+
 ## v0.96 - 2026-12-30
 
 ## What's Changed
