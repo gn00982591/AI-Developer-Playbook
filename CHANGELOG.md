@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v0.93 - 2026-12-30
+
+## What's Changed
+* G32～G34｜手動交付欄位檢查、並行防護演練及跨文件回歸 by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/42
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v0.92...v0.93
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v0.93)
+
 ## v0.92 - 2026-12-30
 
 ## What's Changed
