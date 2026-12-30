@@ -101,6 +101,7 @@
     - **tools/** — 安裝、同步與相容工具
 
         - [apply-preset.ps1](../tools/apply-preset.ps1)
+        - [check_manual.py](../tools/check_manual.py)
         - [check-progress.ps1](../tools/check-progress.ps1)
         - [progress-audit.ps1](../tools/progress-audit.ps1)
         - [check-deployment.ps1](../tools/check-deployment.ps1)
