@@ -254,3 +254,93 @@ class Dependencies(unittest.TestCase):
         self.undo(self.child)
         self.undo(self.parent)
         self.assertEqual(self.state(), ([(2,)], [(20, 2)]))
+
+
+class RecoveryChecks(unittest.TestCase):
+    def test_backup_disposition_requires_every_condition(self):
+        def eligible(*, expired, closed, released, independent, authorized):
+            return all(flag is True for flag in
+                       (expired, closed, released, independent, authorized))
+
+        checks = dict(expired=True, closed=True, released=True,
+                      independent=True, authorized=True)
+        self.assertTrue(eligible(**checks))
+        for key in checks:
+            for flag in (False, None):
+                with self.subTest(key=key, flag=flag):
+                    self.assertFalse(eligible(**{**checks, key: flag}))
+
+    def setUp(self):
+        self.db = sqlite3.connect(":memory:")
+        self.addCleanup(self.db.close)
+        self.db.executescript("""
+            CREATE TABLE qty(id INTEGER PRIMARY KEY, amount INTEGER, rev INTEGER);
+            INSERT INTO qty VALUES(1,70,2),(2,30,2),(3,50,1);
+        """)
+        self.original = [(1, 80, 1), (2, 20, 1), (3, 50, 1)]
+        self.forward = [(1, 70, 2), (2, 30, 2), (3, 50, 1)]
+
+    def rows(self):
+        return self.db.execute("SELECT * FROM qty ORDER BY id").fetchall()
+
+    def test_totals_do_not_prove_business_result(self):
+        self.assertEqual(self.rows(), self.forward)
+        self.db.execute("UPDATE qty SET amount=CASE id WHEN 1 THEN 60 ELSE 40 END WHERE id<3")
+        self.assertEqual(sum(row[1] for row in self.rows()[:2]), 100)
+        self.assertNotEqual(self.rows(), self.forward)
+
+    def remaining(self):
+        current = self.rows()
+        for done in range(3):
+            split = 2 - done
+            if current == self.forward[:split] + self.original[split:]:
+                return tuple(range(split, 0, -1))
+        raise ValueError("unknown state")
+
+    def resume(self, approved, lose_ack=False):
+        pending = self.remaining()
+        if not pending or pending != approved:
+            raise ValueError("scope changed")
+        for key in pending:
+            if self.remaining()[0] != key:
+                raise ValueError("order changed")
+            with self.db:
+                changed = self.db.execute(
+                    "UPDATE qty SET amount=?, rev=1 WHERE id=? AND amount=? AND rev=2",
+                    (self.original[key - 1][1], key, self.forward[key - 1][1]))
+                if changed.rowcount != 1:
+                    raise ValueError("stale step")
+            if lose_ack:
+                raise TimeoutError("lost acknowledgement after commit")
+            self.assertEqual(self.remaining(), tuple(range(key - 1, 0, -1)))
+
+    def test_resume_only_unfinished_after_lost_ack(self):
+        with self.assertRaises(TimeoutError):
+            self.resume((2, 1), lose_ack=True)
+        self.assertEqual(self.remaining(), (1,))
+        with self.assertRaises(ValueError):
+            self.resume((2, 1))
+        self.resume((1,))
+        self.assertEqual(self.rows(), self.original)
+        with self.assertRaises(ValueError):
+            self.resume((1,))
+        self.assertEqual(self.db.total_changes, 5)
+
+    def test_resume_rejects_drift_and_unknown_scope(self):
+        with self.assertRaises(ValueError):
+            self.resume(None)
+        with self.assertRaises(TimeoutError):
+            self.resume((2, 1), lose_ack=True)
+        with self.db:
+            self.db.execute("UPDATE qty SET rev=4 WHERE id=2")
+        snapshot = self.rows()
+        with self.assertRaises(ValueError):
+            self.resume((1,))
+        self.assertEqual(self.rows(), snapshot)
+
+    def test_wrong_restore_keeps_case_open(self):
+        self.resume((2, 1))
+        self.db.execute("UPDATE qty SET amount=51 WHERE id=3")
+        with self.assertRaises(ValueError):
+            self.remaining()
+        self.assertNotEqual(self.rows(), self.original)
