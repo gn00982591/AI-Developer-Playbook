@@ -115,6 +115,7 @@
         - [legacy/update-v1.md](../tools/legacy/update-v1.md)
         - [legacy/update-v2.md](../tools/legacy/update-v2.md)
         - [legacy/update-v0.81.md](../tools/legacy/update-v0.81.md)
+        - [monthly-release-check.ps1](../tools/monthly-release-check.ps1)
         - [register-shared.ps1](../tools/register-shared.ps1)
         - [test-english-windows.ps1](../tools/test-english-windows.ps1)
         - [update-playbook.ps1](../tools/update-playbook.ps1)
@@ -126,3 +127,5 @@
     - [CHANGELOG.md](../CHANGELOG.md)
 
 工作執行順序請見 [Playbook 工作流程](Workflow.md)。實際 Project 的資料夾責任請見 [Architecture Definitions](Architecture_Definitions.md) 與 [Spec Strategy](Spec_Strategy.md)。
+
+- [tests/monthly-release-check.ps1](../tests/monthly-release-check.ps1)
