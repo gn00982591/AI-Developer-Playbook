@@ -39,7 +39,7 @@ $required = @('docs/security/Local_Database_Testing.md','agents/data-access.md',
 $stage = 'Preflight'
 $before = $null
 $target = $null
-$log = [ordered]@{Time=[DateTime]::UtcNow.ToString('o'); Result='Failed'}
+$log = [ordered]@{Time=[DateTime]::UtcNow.ToString('o'); Result='Failed'; RepositoryStatus='Pending'; Registration=@{SharedRules='Pending'; Skills='Pending'}}
 if ($Check -and ($Install -or $Configure)) { throw 'Check is read-only' }
 if ($Configure -and !$paths.Count) { throw 'Specify all project roots' }
 $paths = @($paths | Sort-Object -Unique)
@@ -217,6 +217,7 @@ try {
     foreach ($file in $required) {
         if (![IO.File]::ReadAllText((Join-Path $repo $file)).Trim()) { throw "Missing $file" }
     }
+    $log.RepositoryStatus = 'Verified'
     Write-Output "$before -> $target $tag $($release.html_url)"
     Invoke-BookGit diff --name-status $before $target
     $stage = 'Scope'
@@ -224,7 +225,20 @@ try {
     if ($persist) { Save-Roots }
     $stage = 'Register'
     Save-Checkpoint $stage
-    & (Join-Path $repo 'tools/register-shared.ps1') -CodexHome $homeDir
+    $log.Registration.SharedRules = 'Failed'
+    $register = Join-Path $repo 'tools/register-shared.ps1'
+    if ((Get-Command -Name $register).Parameters.ContainsKey('Report')) {
+        & $register -CodexHome $homeDir -Report $log.Registration
+        if ($log.Registration.SharedRules -ne 'Verified' -or $log.Registration.Skills -ne 'Verified') {
+            throw 'Shared installation verification incomplete'
+        }
+    } else {
+        # An older release can be the starting point of a fresh install or recovery.
+        & $register -CodexHome $homeDir
+        $log.Registration.SharedRules = 'Verified'
+        $log.Registration.Skills = 'LegacyUnverified'
+        Write-Warning 'Legacy release does not report client verification.'
+    }
     $log.TargetVersion = $tag
     $log.RecoveryStatus = 'NotRequired'
     $latest = $tag
@@ -255,14 +269,22 @@ try {
     $log.After = Invoke-BookGit rev-parse HEAD
     $log.GlobalEntry = $homeDir
     $log.Scan = $result
+    if ($log.After -ne $target -or (Invoke-BookGit status --porcelain)) {
+        $log.RepositoryStatus = 'Failed'
+        throw 'Repository changed during verification'
+    }
     Save-Checkpoint Complete
     $log.Result = $result[-1].Coverage
-    $log.UpdateStatus = 'Complete'
+    $log.UpdateStatus = if ($log.Registration.Skills -eq 'Verified') { 'Complete' } else { 'Review' }
     $log.DeploymentStatus = $result[-1].DeploymentStatus
-    [pscustomobject]@{UpdateStatus='Complete'; RecoveryStatus=$log.RecoveryStatus; TargetVersion=$tag; LatestRelease=$latest; VersionStatus=$versionState; FollowUp=$followUp}
+    [pscustomobject]@{UpdateStatus=$log.UpdateStatus; RepositoryStatus=$log.RepositoryStatus; Registration=$log.Registration; RecoveryStatus=$log.RecoveryStatus; TargetVersion=$tag; LatestRelease=$latest; VersionStatus=$versionState; FollowUp=$followUp}
     $result
 } catch {
     $log.UpdateStatus = 'Failed'
+    if ($stage -in 'Verify release','Fast-forward','Clone') { $log.RepositoryStatus = 'Failed' }
+    if (!$Check -and !$DryRun) {
+        Write-Warning "Repository=$($log.RepositoryStatus) SharedRules=$($log.Registration.SharedRules) Skills=$($log.Registration.Skills)"
+    }
     $log.Error = $_.Exception.Message
     try { $log.After = Invoke-BookGit rev-parse HEAD } catch { $log.After = 'Unknown' }
     if (!$Check) { Write-Warning "Stopped at $stage. Correct the reported problem and rerun installation or update. Do not reset Git." }

@@ -1,4 +1,4 @@
-﻿param([Parameter(Mandatory)][string]$CodexHome,[switch]$Inspect,[string]$Repository)
+﻿param([Parameter(Mandatory)][string]$CodexHome,[switch]$Inspect,[string]$Repository,[System.Collections.IDictionary]$Report = @{})
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/playbook-io.ps1"
 $operationLock = $null
@@ -88,7 +88,15 @@ if (!$new.Equals($original)) {
     else { Save-BookText $file $new $enc -NewOnly }
 }
 if (!([IO.File]::ReadAllText($file)).Equals($new)) { throw 'Registration failed' }
-& "$PSScriptRoot/sync-skills.ps1" -CodexHome $CodexHome
+$Report.SharedRules = 'Verified'
+Write-Information "Shared rules verified: $file" -InformationAction Continue
+$Report.Skills = 'Failed'
+$Report.Clients = @{}
+& "$PSScriptRoot/sync-skills.ps1" -CodexHome $CodexHome -Report $Report.Clients
+if ($Report.Clients.Codex -notlike 'Verified (*)' -or $Report.Clients.Claude -notlike 'Verified (*)') {
+    throw 'Incomplete client verification'
+}
+$Report.Skills = 'Verified'
 Write-Output "Verified $file"
 
 } finally { Exit-BookLock $operationLock }

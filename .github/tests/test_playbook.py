@@ -107,6 +107,10 @@ class ReleaseRecovery(unittest.TestCase):
         self.assertEqual(args[:4], ["gh", "release", "upload", "v0.40"])
         self.assertIn("--clobber", args)
 
+    def test_first_stable_release(self):
+        self.assertEqual(publisher.next_tag(publisher.version("v0.100")), "v1.0")
+        self.assertEqual(publisher.next_tag(publisher.version("v1.0")), "v1.1")
+
     def test_skipped_batch_merge_bot_and_partial_retry(self):
         real_output = publisher.output
 
@@ -126,7 +130,7 @@ class ReleaseRecovery(unittest.TestCase):
               patch.object(publisher, "upload_package", side_effect=self.upload)):
             with self.assertRaisesRegex(RuntimeError, "interrupted"):
                 publisher.main()
-            self.assertEqual(self.created, [("v0.41", self.skipped), ("v0.42", self.merge)])
+            self.assertEqual(self.created, [("v1.0", self.skipped), ("v1.1", self.merge)])
             self.assertEqual(self.git("tag", "--points-at", self.inner), "")
             self.assertEqual(self.git("tag", "--points-at", self.bot), "")
 
@@ -134,14 +138,14 @@ class ReleaseRecovery(unittest.TestCase):
             self.pushes.clear()  # The old push may no longer appear in the activity list.
             publisher.main()
             publisher.main()
-            self.assertEqual(self.uploads, [("v0.41", None), ("v0.42", None)])
-            self.assertEqual(publisher.HEADING.findall(self.changelog), ["v0.42", "v0.41", "v0.40"])
-            self.published["v0.41"]["assets"][0].update(state="starter", size=0)
+            self.assertEqual(self.uploads, [("v1.0", None), ("v1.1", None)])
+            self.assertEqual(publisher.HEADING.findall(self.changelog), ["v1.1", "v1.0", "v0.40"])
+            self.published["v1.0"]["assets"][0].update(state="starter", size=0)
             publisher.main()
-            self.assertEqual(self.uploads[-1], ("v0.41", "starter"))
-            self.published["v0.42"]["assets"][0].pop("label")
+            self.assertEqual(self.uploads[-1], ("v1.0", "starter"))
+            self.published["v1.1"]["assets"][0].pop("label")
             publisher.main()
-            self.assertEqual(self.uploads[-1], ("v0.42", "uploaded"))
+            self.assertEqual(self.uploads[-1], ("v1.1", "uploaded"))
             publisher.main()
             self.assertEqual(len(self.uploads), 4)
             self.assertEqual(len(self.created), 2)
