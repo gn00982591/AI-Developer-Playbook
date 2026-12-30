@@ -88,6 +88,7 @@ if (!$new.Equals($original)) {
     else { Save-BookText $file $new $enc -NewOnly }
 }
 if (!([IO.File]::ReadAllText($file)).Equals($new)) { throw 'Registration failed' }
+& "$PSScriptRoot/sync-skills.ps1" -CodexHome $CodexHome
 Write-Output "Verified $file"
 
 } finally { Exit-BookLock $operationLock }

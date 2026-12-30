@@ -1,4 +1,24 @@
 # Installation
+## 共用技能 / Shared skills
+
+Windows 共用安裝與「更新 Playbook」會從 [skill-commands.json](../tools/skill-commands.json) 同步下列指令。僅手動呼叫，檢查與預演不寫入。重開對話後可用唯讀的 `$pb-pending` 或 `/pb-pending` 檢查待決事項。
+Windows shared installation and “Update Playbook” sync these explicit-only skills. Check and DryRun do not write. Start a fresh session and use the read-only pending command to list decisions.
+
+| Codex | Claude Code | 繁體中文 / English |
+|---|---|---|
+| `$pb-progress` | `/pb-progress` | 更新進度 / Update progress |
+| `$pb-resume` | `/pb-resume` | 接續專案 / Resume project |
+| `$pb-pending` | `/pb-pending` | 待確認事項 / List pending decisions |
+| `$pb-test` | `/pb-test` | 手動驗證清單 / Manual test checklist |
+| `$pb-finish` | `/pb-finish` | 手動驗證完成，執行 sync → archive → commit / Manual verification passed. Run sync → archive → commit |
+| `$pb-query` | `/pb-query` | 套用 DMS 查詢維護範本提案 / Propose the DMS query maintenance layout |
+| `$pb-dms` | `/pb-dms` | 清理並啟動 DMS / Clean and run DMS |
+| `$pb-weekly` | `/pb-weekly` | 英文支援週報 / English support report |
+| `$pb-issue` | `/pb-issue` | 英文問題摘要 / English issue summary |
+
+預設位置為 `~/.codex/skills` 和 `~/.claude/skills`，沿用 Codex 安裝設定與 CLAUDE_CONFIG_DIR。僅接管完全相符的初版 Codex 檔案。衝突時先將提示的自訂技能資料夾移到技能目錄外保存，再重跑更新。復原時關閉用戶端，將新技能資料夾移出，放回原資料夾，或以輸出列出的 .bak 還原對應檔案。重新開啟後核對指令及內容。
+Defaults are `~/.codex/skills` and `~/.claude/skills`, respecting the Codex installation settings and CLAUDE_CONFIG_DIR. Only exact original Codex files are adopted. On conflict preserve the named custom folder outside skills before retrying. To undo, close clients, move the new folders out and restore original folders or the corresponding reported .bak files. Reopen and verify commands and contents.
+
 ## Windows 共用安裝
 
 從包含本功能的正式 Release 解壓後，在其根目錄執行以下命令。請將範例路徑換成實際專案父目錄。

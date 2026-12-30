@@ -116,6 +116,8 @@
         - [legacy/update-v2.md](../tools/legacy/update-v2.md)
         - [legacy/update-v0.81.md](../tools/legacy/update-v0.81.md)
         - [monthly-release-check.ps1](../tools/monthly-release-check.ps1)
+        - [skill-commands.json](../tools/skill-commands.json) — 中英技能 / Bilingual skills
+        - [sync-skills.ps1](../tools/sync-skills.ps1) — 同步技能 / Sync skills
         - [register-shared.ps1](../tools/register-shared.ps1)
         - [test-english-windows.ps1](../tools/test-english-windows.ps1)
         - [update-playbook.ps1](../tools/update-playbook.ps1)
