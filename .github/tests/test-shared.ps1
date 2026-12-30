@@ -4,6 +4,40 @@ $project = Join-Path $root 'A'
 $book = Join-Path $project '.agents/AI-Developer-Playbook'
 [void][IO.Directory]::CreateDirectory($book)
 foreach ($dir in 'tools','templates','agents','docs') { Copy-Item $dir $book -Recurse }
+$env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
+& {
+    $a = Join-Path $env:RUNNER_TEMP 'codex-test'
+    $b = Join-Path $env:RUNNER_TEMP 'claude-test'
+    $sync = "$book/tools/sync-skills.ps1"
+    & $sync $a $b
+    foreach ($root in $a,$b) {
+      $skills = @(Get-ChildItem "$root/skills/*/SKILL.md")
+      if ($skills.Count -ne 9) { throw 'Wrong skill count' }
+      foreach ($skill in $skills) {
+        $body = [IO.File]::ReadAllText($skill.FullName)
+        if ($root -eq $b) {
+          if (!$body.Contains('disable-model-invocation: true')) { throw 'Claude policy' }
+        } else {
+          $ui = [IO.File]::ReadAllText("$($skill.DirectoryName)/agents/openai.yaml")
+          if (!$ui.Contains('allow_implicit_invocation: false')) { throw 'Codex policy' }
+          $other = [IO.File]::ReadAllText("$b/skills/$($skill.DirectoryName)/SKILL.md")
+          if ($body.Split('#')[1].Split('<')[0] -cne $other.Split('#')[1].Split('<')[0]) { throw 'Content mismatch' }
+        }
+      }
+    }
+    $catalogPath = "$book/tools/skill-commands.json"
+    [IO.File]::WriteAllText($catalogPath,([IO.File]::ReadAllText($catalogPath)).Replace('List pending decisions','List unresolved decisions'))
+    & $sync $a $b
+    foreach ($dest in $a,$b) {
+        if (![IO.File]::ReadAllText("$dest/skills/pb-pending/SKILL.md").Contains('List unresolved decisions')) { throw 'Upgrade failed' }
+    }
+    if ((& $sync $a $b) -notmatch '\(0 files changed\)') { throw 'Not idempotent' }
+    $file = "$b/skills/pb-test/SKILL.md"
+    [IO.File]::AppendAllText($file,'custom')
+    try { & $sync $a $b; throw 'Expected conflict' }
+    catch { if ($_.Exception.Message -notlike 'Custom skill preserved*') { throw } }
+    if (![IO.File]::ReadAllText($file).EndsWith('custom')) { throw 'Lost edits' }
+}
 $file = Join-Path $project 'AGENTS.md'
 [IO.File]::WriteAllText($file,("Pinned preset" + [Environment]::NewLine + [IO.File]::ReadAllText("$book/tools/legacy/update-v0.81.md")))
 & "$book/tools/install-project.ps1" -ProjectPath $project
