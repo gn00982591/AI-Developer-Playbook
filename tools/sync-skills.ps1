@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/playbook-io.ps1"
 $catalog = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$PSScriptRoot/skill-commands.json"))
-$names = 'pb-progress','pb-resume','pb-pending','pb-test','pb-finish','pb-query','pb-dms','pb-weekly','pb-issue','pb-update'
+$names = 'pb-progress','pb-resume','pb-pending','pb-test','pb-finish','pb-weekly','pb-issue','pb-update'
 if ($catalog.Count -ne $names.Count -or (Compare-Object $names @($catalog.name) -CaseSensitive)) { throw 'Unexpected skill catalog' }
 
 function Get-SkillDigest([string]$Text) {
@@ -39,11 +39,7 @@ Follow project AGENTS.md, CLAUDE.md and applicable Playbook rules. Without a pro
 $plan = @(foreach ($item in $catalog) {
     $name = $item.name
     $title = $item.title
-    $displayName = if ($name -eq 'pb-finish') {
-        'pb 手動驗證完成 / Manual verification passed'
-    } else {
-        "pb $title"
-    }
+    $displayName = if ($item.PSObject.Properties['displayName']) { $item.displayName } else { "pb $title" }
     foreach ($isClaude in $false,$true) {
         $root = if ($isClaude) { $ClaudeHome } else { $CodexHome }
         $dir = Join-Path $root "skills/$name"
