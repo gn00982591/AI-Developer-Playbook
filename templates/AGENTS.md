@@ -18,6 +18,8 @@
 4. 不要因為引用 Playbook，就重新讀取整個 `AI-Developer-Playbook` Repository。
 5. 只有本次需要的規則尚未載入時，才從 Playbook 補讀對應模組。
 
+建立或修改 Git 提交訊息、PR 標題或 squash 訊息前，所有 Preset 與 Stage 均依上述版本及 Snapshot 規則載入 `agents/git.md`，套用共用英文訊息格式及專案 scope。對話語言維持原設定。
+
 規則優先順序：
 
 ```text
