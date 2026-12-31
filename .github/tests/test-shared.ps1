@@ -43,13 +43,32 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
         $original = [IO.File]::ReadAllText($uiPath).Split('#')[0].Replace("`r`n","`n")
         [IO.File]::WriteAllText($uiPath,$original)
     }
-    & $sync $a $b
+    $upgrade = @{}
+    & $sync $a $b -Report $upgrade
+    foreach ($client in 'Codex','Claude') {
+        $state = if ($client -eq 'Codex') { 'Different' } else { 'Missing' }
+        if (@($upgrade.Before[$client] | Where-Object { $_.Status -eq $state }).Count -ne 2) { throw "Wrong upgrade inventory for $client" }
+    }
     if ((& $sync $a $b) -notmatch '\(0 files changed\)') { throw 'Project skills not stable after upgrade' }
+    # A single Codex skill can have both an outdated UI and a missing body.
+    [IO.File]::WriteAllText($uiPath,$original)
+    [IO.File]::Delete("$a/skills/pb-resume-all/SKILL.md")
+    $mixed = @{}
+    & $sync $a $b -Report $mixed
+    $row = $mixed.Before.Codex | Where-Object Name -eq 'pb-resume-all'
+    if ($row.MissingFiles.Count -ne 1 -or $row.DifferentFiles.Count -ne 1 -or
+        $row.MissingFiles[0] -notlike '*SKILL.md' -or $row.DifferentFiles[0] -notlike '*openai.yaml') { throw 'Mixed skill drift hidden' }
     # Partial installations must heal even when no release changes.
     [IO.File]::Delete("$a/skills/pb-test/agents/openai.yaml")
     [IO.File]::Delete("$b/skills/pb-test/SKILL.md")
     $report = @{}
     & $sync $a $b -Report $report
+    foreach ($client in 'Codex','Claude') {
+        $missing = @($report.Before[$client] | Where-Object { $_.Status -eq 'Missing' })
+        if ($missing.Count -ne 1 -or $missing[0].Name -ne 'pb-test' -or !$missing[0].Detail -or
+            $report.Expected.Count -ne 10 -or (Compare-Object $report.Expected $report.After[$client].Name) -or
+            @($report.After[$client] | Where-Object { $_.Status -ne 'Installed' }).Count) { throw "Incomplete inventory for $client" }
+    }
     if ($report.Codex -ne 'Verified (10)' -or $report.Claude -ne 'Verified (10)' -or
         !(Test-Path "$a/skills/pb-test/agents/openai.yaml") -or !(Test-Path "$b/skills/pb-test/SKILL.md")) { throw 'Missing skill repair' }
     foreach ($name in 'pb-query','pb-dms') {
@@ -89,8 +108,11 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
     if ((& $sync $a $b) -notmatch '\(0 files changed\)') { throw 'Not idempotent' }
     $file = "$b/skills/pb-test/SKILL.md"
     [IO.File]::AppendAllText($file,'custom')
-    try { & $sync $a $b; throw 'Expected conflict' }
+    $conflict = @{}
+    try { & $sync $a $b -Report $conflict; throw 'Expected conflict' }
     catch { if ($_.Exception.Message -notlike 'Custom skill preserved*') { throw } }
+    if ($null -ne $conflict.After -or $conflict.Before.Codex.Count -ne 10 -or $conflict.Before.Claude.Count -ne 10 -or
+        'Custom' -notin $conflict.Before.Claude.Status) { throw 'Incomplete conflict report' }
     if (![IO.File]::ReadAllText($file).EndsWith('custom')) { throw 'Lost edits' }
 }
 $file = Join-Path $project 'AGENTS.md'
@@ -152,7 +174,7 @@ if ((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$shared/project-root
 $checkout = Join-Path $shared 'repository'
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.0)) { throw 'Install' }
 $daily = [IO.File]::ReadAllText($entry)
-if (!$daily.Contains($safety) -or !$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v4') -or !$daily.Contains('monthly-release-check.ps1') -or !$daily.Contains('Check Playbook = 檢查 Playbook')) { throw 'Missing everyday defaults' }
+if (!$daily.Contains($safety) -or !$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v5') -or !$daily.Contains('For shared pb-update runs') -or !$daily.Contains('monthly-release-check.ps1') -or !$daily.Contains('Check Playbook = 檢查 Playbook')) { throw 'Missing everyday defaults' }
 $legacy = [IO.File]::ReadAllText("$checkout/tools/legacy/global-v1.md").Replace('{repository}',$checkout)
 [IO.File]::WriteAllText($entry,"# Personal`n$safety`n$legacy`n# Retain this")
 $version = 'v1.1'
@@ -187,10 +209,23 @@ $tracker = "$project/tracker.xlsx"
 [IO.File]::Copy("$checkout/templates/project-progress.xlsx",$tracker)
 [IO.File]::AppendAllText($file,"`n<!-- playbook-progress: tracker.xlsx -->")
 $trackerHash = (Get-FileHash $tracker).Hash
+# Simulate an intact v4 entry and missing files on an already-current checkout.
+$v4Entry = $([IO.File]::ReadAllText($entry)).Replace('playbook-global:v5','playbook-global:v4')
+$v4Entry = [regex]::Replace($v4Entry,'(?m)^(共用安裝執行 pb-update |For shared pb-update runs, ).*\r?\n','')
+[IO.File]::WriteAllText($entry,$v4Entry)
+[IO.File]::Delete("$env:CODEX_HOME/skills/pb-update/agents/openai.yaml")
+[IO.File]::Delete("$env:CLAUDE_CONFIG_DIR/skills/pb-update/SKILL.md")
 $again = @(& "$checkout/tools/update-playbook.ps1" | Where-Object { $_.Project })
 if ($again.Count -ne 2 -or 'Different' -notin $again.ProjectWeekly) { throw 'Already current scan' }
 $verified = [IO.File]::ReadAllText("$shared/logs/last-update.json") | ConvertFrom-Json
+if (![IO.File]::ReadAllText($entry).Contains('playbook-global:v5')) { throw 'v4 migration failed' }
+foreach ($client in 'Codex','Claude') {
+    $inventory = $verified.Registration.Clients
+    if (!( $inventory.Before.$client | Where-Object { $_.Name -eq 'pb-update' -and $_.Status -eq 'Missing' }) -or
+        !( $inventory.After.$client | Where-Object { $_.Name -eq 'pb-update' -and $_.Status -eq 'Installed' })) { throw "Same-release repair failed for $client" }
+}
 if ($verified.RepositoryStatus -ne 'Verified' -or $verified.Registration.SharedRules -ne 'Verified' -or
+    $verified.Registration.Clients.After.Codex.Count -ne 10 -or $verified.Registration.Clients.After.Claude.Count -ne 10 -or
     $verified.Registration.Skills -ne 'Verified' -or $verified.Registration.Clients.Claude -ne 'Verified (10)' -or
     $verified.Registration.Clients.Codex -ne 'Verified (10)') { throw 'Incomplete update report' }
 $projectScan = @($again | Where-Object { $_.Project -eq $project })
@@ -484,3 +519,73 @@ $unsafe = @(& $scan -ProjectRoot $cases -Summary)
 if ($unsafe[-1].Skipped -ne 1 -or $unsafe[-1].ScanCoverage -ne 'Partial') { throw 'Cross-project alias ignored' }
 
 & "$PSScriptRoot/../../tests/monthly-release-check.ps1"
+
+# Project discovery and cloud policy tests use isolated runner fixtures only.
+& {
+    $fixtureRoot = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+    foreach ($sub in 'parent/group/app/.git','parent/custom/sub/.git','backup/b/.git','output/o/.git','closed/.git','moved/.git','plain/.git','bad','missing') {
+        [void][IO.Directory]::CreateDirectory("$fixtureRoot/$sub")
+    }
+    [IO.File]::WriteAllText("$fixtureRoot/parent/AGENTS.md",'Use the global shared Playbook templates/AGENTS.md.')
+    [IO.File]::WriteAllText("$fixtureRoot/parent/custom/AGENTS.md",'Use a project-specific source')
+    foreach ($state in 'closed','moved') {
+        [IO.File]::WriteAllText("$fixtureRoot/$state/AGENTS.md","<!-- playbook-status: $state -->")
+    }
+    [IO.File]::WriteAllText("$fixtureRoot/bad/AGENTS.md",'<!-- playbook-progress: bad.xlsx -->')
+    [IO.File]::WriteAllText("$fixtureRoot/bad/bad.xlsx",'invalid')
+    [IO.File]::WriteAllText("$fixtureRoot/missing/AGENTS.md",'<!-- playbook-progress: missing.xlsx -->')
+    $rows = @(& $scan -ProjectRoot $fixtureRoot -Summary -SharedActive -VersionStatus Current)
+    foreach ($reason in 'Closed','Moved','Backup','Output') {
+        if ($reason -notin $rows[-1].IgnoredItems.Reason) { throw "Missing exclusion $reason" }
+    }
+    if ($rows[-1].Projects -ne 7 -or $rows[-1].Skipped -or
+        !($rows | Where-Object { $_.EntryFormat -eq 'LegacyEnglish' -and $_.Weekly -eq 'Baseline' }) -or
+        !($rows | Where-Object { $_.EntryOrigin -eq 'Inherited' -and $_.CentralEntry -and $_.Project.EndsWith('app') }) -or
+        !($rows | Where-Object { $_.Mode -eq 'ParentReview' -and $_.NeedsReview }) -or
+        !($rows | Where-Object { $_.Project -like '*plain' -and $_.EntryOrigin -eq 'Global' }) -or
+        'FileUnavailable' -notin $rows[-1].FindingCounts.Name -or 'ToolUnresolved' -notin $rows[-1].FindingCounts.Name) {
+        throw "Discovery classification: $($rows | ConvertTo-Json -Depth 5)"
+    }
+    $app = "$fixtureRoot/parent/group/app"
+    $overlap = @(& $scan -ProjectRoot $app,"$fixtureRoot/parent" -SharedActive -VersionStatus Current -Summary)
+    $child = @($overlap | Where-Object { $_.Project -like '*app' })
+    if ($child.Count -ne 1 -or $child[0].EntryOrigin -ne 'Inherited' -or !$child[0].CentralEntry) { throw 'Overlapping roots lost inherited rules' }
+    $entryFile = "$fixtureRoot/parent/AGENTS.md"
+    [IO.File]::AppendAllText($entryFile,"`n<!-- playbook-progress: missing.xlsx -->")
+    $withTracker = @(& $scan -ProjectRoot "$fixtureRoot/parent" -SharedActive -VersionStatus Current)
+    if ($withTracker[0].EntryFormat -ne 'LegacyEnglish' -or 'FileUnavailable' -notin $withTracker[0].Findings) { throw 'Tracker changed routing' }
+    $block = "<!-- shared-playbook:v1 -->`nShared`n<!-- /shared-playbook:v1 -->"
+    [IO.File]::WriteAllText($entryFile,"$block`n$block")
+    $duplicate = @(& $scan -ProjectRoot "$fixtureRoot/parent" -SharedActive -VersionStatus Current)
+    if ($duplicate[0].CentralEntry -or !$duplicate[0].NeedsReview -or 'RuleMismatch' -notin $duplicate[0].Findings) { throw 'Ambiguous bridge accepted' }
+    $absent = @(& $scan -ProjectRoot "$fixtureRoot/plain","$fixtureRoot/unknown" -Summary -VersionStatus Current)
+    if ($absent[0].EntryOrigin -ne 'Missing' -or 'RuleMismatch' -notin $absent[0].Findings -or
+        $absent[-1].ScanFailures[0].Category -ne 'FileUnavailable') { throw 'Missing vs inaccessible' }
+
+    . "$checkout/tools/playbook-io.ps1"
+    . "$checkout/tools/progress-audit.ps1"
+    $main = '<!-- playbook-progress: main.xlsx -->'
+    $filePath = "$fixtureRoot/main.xlsx"
+    Copy-Item "$checkout/templates/project-progress.xlsx" $filePath
+    $beforeHash = (Get-FileHash $filePath).Hash
+    $denied = @(Get-DeclaredTrackers $fixtureRoot $main $true)
+    if ($denied[0].Reason -ne 'NotPinned') { throw 'Unpinned workbook read' }
+    $ambiguous = @(Get-DeclaredTrackers $fixtureRoot "$main`n<!-- playbook-progress: other.xlsx -->" $true)
+    if ($ambiguous.Count -ne 2 -or @($ambiguous | Where-Object Reason -ne 'SyncedEntryOnly').Count) { throw 'Ambiguous workbook selection' }
+    # Emulate only the pinned metadata bit. Keep the real path, access checks and workbook reader.
+    function Get-Item($LiteralPath,[switch]$Force,$ErrorAction) {
+        $node = Microsoft.PowerShell.Management\Get-Item -LiteralPath $LiteralPath -Force -ErrorAction Stop
+        if ($node.FullName -eq [IO.Path]::GetFullPath($filePath)) {
+            return [pscustomobject]@{FullName=$node.FullName; Attributes=0x80000; Length=$node.Length; PSIsContainer=$false; LinkType=$null}
+        }
+        $node
+    }
+    foreach ($sample in "~~~md`n$main`n~~~","    $main", ('```md' + "`n$main`n" + '```')) {
+        if (@(Get-DeclaredTrackers $fixtureRoot $sample $true).Count) { throw 'Example triggered workbook access' }
+    }
+    $malformed = @(Get-DeclaredTrackers $fixtureRoot "$main`n<!-- playbook-progress: other.xlsx" $true)
+    if ('InvalidDeclaration' -notin $malformed.Reason -or 'Match' -in $malformed.Status) { throw 'Malformed selection accepted' }
+    $picked = @(Get-DeclaredTrackers $fixtureRoot "$main`n[Project Tracker](extra.xlsx)" $true)
+    if ($picked.Count -ne 2 -or $picked[0].Reason -ne 'SyncedEntryOnly' -or $picked[1].Status -ne 'Match' -or
+        (Get-FileHash $filePath).Hash -ne $beforeHash) { throw "Pinned audit: $($picked | ConvertTo-Json -Depth 4)" }
+}

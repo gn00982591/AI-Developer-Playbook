@@ -303,10 +303,11 @@ function Get-TrackerAccess($Item,[string]$Kind,[bool]$Explicit) {
     return 'Allowed'
 }
 
-function Get-TrackerAudit([string]$Root,[string]$Relative,[switch]$Explicit,$Profiles) {
+function Get-TrackerAudit([string]$Root,[string]$Relative,[switch]$Explicit,$Profiles,[switch]$RequirePinned) {
     $report = [ordered]@{File=$Relative; Status='Review'; Reason='UnsafePath'; Sheets=@(); SkippedSheets=@()
         ExpectedSheets=0; CheckedSheets=0; SkippedCount=0; PendingSheets=0; DifferentSheets=0; ApprovedSheets=0}
     try {
+        if ($Relative -match '(^|[\\/])\.ai-output([\\/]|$)') { return [pscustomobject]$report }
         if ($Relative -notmatch '\.xlsx$' -or $Relative -match '[:*?]|(^|[\\/])\.\.([\\/]|$)' -or [IO.Path]::IsPathRooted($Relative)) { return [pscustomobject]$report }
         $basePath = [IO.Path]::GetFullPath($Root).TrimEnd('\')+'\'
         $full = [IO.Path]::GetFullPath([IO.Path]::Combine($basePath,$Relative))
@@ -314,6 +315,7 @@ function Get-TrackerAudit([string]$Root,[string]$Relative,[switch]$Explicit,$Pro
         $kind = Get-BookPathKind $full
         if ($kind -eq 'Blocked') { return [pscustomobject]$report }
         $fileInfo = Get-Item -LiteralPath $full -Force -ErrorAction Stop
+        if ($RequirePinned) { $kind = 'Synced' }
         $access = Get-TrackerAccess $fileInfo $kind $Explicit.IsPresent
         if ($access -ne 'Allowed') { $report.Reason = $access; return [pscustomobject]$report }
         if ($fileInfo.PSIsContainer) { return [pscustomobject]$report }
@@ -339,8 +341,28 @@ function Get-TrackerAudit([string]$Root,[string]$Relative,[switch]$Explicit,$Pro
 }
 
 function Get-DeclaredTrackers([string]$Root,[string]$Text,[bool]$EntryOnly) {
+    # Fenced examples and indented code are not active declarations.
+    $fence = $null
+    $active = foreach ($line in ($Text -split '\r?\n')) {
+        if ($fence) {
+            if ($line -match $fence) { $fence = $null }
+            continue
+        }
+        if ($line -match '^ {0,3}(`{3,}|~{3,})') {
+            $fence = '^ {0,3}' + $Matches[1][0] + '{' + $Matches[1].Length + ',}\s*$'
+            continue
+        }
+        if ($line -notmatch '^( {4}| *\t)') { $line }
+    }
+    $Text = $active -join "`n"
     # Only inspect local project declarations. No wildcard search or external paths.
-    $files = @(foreach ($m in [regex]::Matches($Text,'(?im)^\s*<!--\s*playbook-progress:\s*(.+?)\s*-->\s*$')) { $m.Groups[1].Value.Trim() }
+    $markers = [regex]::Matches($Text,'(?im)^[ \t]*<!--[ \t]*playbook-progress:[ \t]*([^<>\r\n]+?)[ \t]*-->[ \t]*$')
+    $primary = @($markers | ForEach-Object { $_.Groups[1].Value.Trim().Replace('\','/') })
+    if ($EntryOnly -and [regex]::Matches($Text,'(?im)^[ \t]*<!--[ \t]*playbook-progress\b').Count -ne $markers.Count) {
+        $primary = @()
+        [pscustomobject]@{File='';Status='Review';Reason='InvalidDeclaration';Sheets=@()}
+    }
+    $files = @(foreach ($m in $markers) { $m.Groups[1].Value.Trim() }
         foreach ($m in [regex]::Matches($Text,'(?i)\[[^\]\r\n]*(?:主管進度表|專案進度|進度追蹤表|Project Tracker)[^\]\r\n]*\]\(<?([^>\r\n]+?\.xlsx)>?\)')) {
             $m.Groups[1].Value
         })
@@ -357,10 +379,12 @@ function Get-DeclaredTrackers([string]$Root,[string]$Text,[bool]$EntryOnly) {
         } catch { [pscustomobject]@{File='';Status='Review';Reason='InvalidProfile';Sheets=@()} }
     }
     foreach ($file in $files | ForEach-Object { $_.Replace('\','/') } | Sort-Object -Unique) {
-        if ($EntryOnly) { [pscustomobject]@{File=$file;Status='Review';Reason='SyncedEntryOnly';Sheets=@()} }
+        if ($EntryOnly -and ($primary.Count -ne 1 -or $file -ne $primary[0])) {
+            [pscustomobject]@{File=$file;Status='Review';Reason='SyncedEntryOnly';Sheets=@()}
+        }
         else {
             $policy = @($profiles | Where-Object { $_.File.Replace('\','/') -eq $file })
-            Get-TrackerAudit $Root $file -Profiles $policy
+            Get-TrackerAudit $Root $file -Profiles $policy -Explicit:$EntryOnly -RequirePinned:$EntryOnly
         }
     }
 }
