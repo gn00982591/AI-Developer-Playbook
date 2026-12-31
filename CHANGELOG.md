@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v1.1 - 2026-12-31
+
+## What's Changed
+* 共用安裝 pb-new 與 pb-resume-all / Install project setup and batch resume skills by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/51
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v1.0...v1.1
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v1.1)
+
 ## v1.0 - 2026-12-30
 
 ## What's Changed
