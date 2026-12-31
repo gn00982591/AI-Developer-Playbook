@@ -90,6 +90,8 @@ if ($scan[-1].ProgressTemplate.Status -ne 'Match' -or $scan[-1].ProgressDifferen
 . ./tools/playbook-io.ps1
 . ./tools/progress-audit.ps1
 $blocked = Get-DeclaredTrackers $root '<!-- playbook-progress: old.xlsx -->' $true
+if ($blocked.Reason -ne 'NotPinned' -or $blocked.Sheets.Count) { throw 'Explicit unpinned tracker must remain unread' }
+$blocked = Get-DeclaredTrackers $root '[Project Tracker](old.xlsx)' $true
 if ($blocked.Reason -ne 'SyncedEntryOnly') { throw 'Synced entry traversal' }
 'Progress audit passed'
 
