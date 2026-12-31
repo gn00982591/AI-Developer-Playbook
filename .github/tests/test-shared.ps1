@@ -201,9 +201,21 @@ $tracker = "$project/tracker.xlsx"
 [IO.File]::Copy("$checkout/templates/project-progress.xlsx",$tracker)
 [IO.File]::AppendAllText($file,"`n<!-- playbook-progress: tracker.xlsx -->")
 $trackerHash = (Get-FileHash $tracker).Hash
+# Simulate an intact v4 entry and missing files on an already-current checkout.
+$v4Entry = $([IO.File]::ReadAllText($entry)).Replace('playbook-global:v5','playbook-global:v4')
+$v4Entry = [regex]::Replace($v4Entry,'(?m)^(共用安裝執行 pb-update |For shared pb-update runs, ).*\r?\n','')
+[IO.File]::WriteAllText($entry,$v4Entry)
+[IO.File]::Delete("$env:CODEX_HOME/skills/pb-update/agents/openai.yaml")
+[IO.File]::Delete("$env:CLAUDE_CONFIG_DIR/skills/pb-update/SKILL.md")
 $again = @(& "$checkout/tools/update-playbook.ps1" | Where-Object { $_.Project })
 if ($again.Count -ne 2 -or 'Different' -notin $again.ProjectWeekly) { throw 'Already current scan' }
 $verified = [IO.File]::ReadAllText("$shared/logs/last-update.json") | ConvertFrom-Json
+if (![IO.File]::ReadAllText($entry).Contains('playbook-global:v5')) { throw 'v4 migration failed' }
+foreach ($client in 'Codex','Claude') {
+    $inventory = $verified.Registration.Clients
+    if (!( $inventory.Before.$client | Where-Object { $_.Name -eq 'pb-update' -and $_.Status -eq 'Missing' }) -or
+        !( $inventory.After.$client | Where-Object { $_.Name -eq 'pb-update' -and $_.Status -eq 'Installed' })) { throw "Same-release repair failed for $client" }
+}
 if ($verified.RepositoryStatus -ne 'Verified' -or $verified.Registration.SharedRules -ne 'Verified' -or
     $verified.Registration.Clients.After.Codex.Count -ne 10 -or $verified.Registration.Clients.After.Claude.Count -ne 10 -or
     $verified.Registration.Skills -ne 'Verified' -or $verified.Registration.Clients.Claude -ne 'Verified (10)' -or
