@@ -43,13 +43,24 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
         $original = [IO.File]::ReadAllText($uiPath).Split('#')[0].Replace("`r`n","`n")
         [IO.File]::WriteAllText($uiPath,$original)
     }
-    & $sync $a $b
+    $upgrade = @{}
+    & $sync $a $b -Report $upgrade
+    foreach ($client in 'Codex','Claude') {
+        $state = if ($client -eq 'Codex') { 'Different' } else { 'Missing' }
+        if (@($upgrade.Before[$client] | Where-Object { $_.Status -eq $state }).Count -ne 2) { throw "Wrong upgrade inventory for $client" }
+    }
     if ((& $sync $a $b) -notmatch '\(0 files changed\)') { throw 'Project skills not stable after upgrade' }
     # Partial installations must heal even when no release changes.
     [IO.File]::Delete("$a/skills/pb-test/agents/openai.yaml")
     [IO.File]::Delete("$b/skills/pb-test/SKILL.md")
     $report = @{}
     & $sync $a $b -Report $report
+    foreach ($client in 'Codex','Claude') {
+        $missing = @($report.Before[$client] | Where-Object { $_.Status -eq 'Missing' })
+        if ($missing.Count -ne 1 -or $missing[0].Name -ne 'pb-test' -or !$missing[0].Detail -or
+            $report.Expected.Count -ne 10 -or (Compare-Object $report.Expected $report.After[$client].Name) -or
+            @($report.After[$client] | Where-Object { $_.Status -ne 'Installed' }).Count) { throw "Incomplete inventory for $client" }
+    }
     if ($report.Codex -ne 'Verified (10)' -or $report.Claude -ne 'Verified (10)' -or
         !(Test-Path "$a/skills/pb-test/agents/openai.yaml") -or !(Test-Path "$b/skills/pb-test/SKILL.md")) { throw 'Missing skill repair' }
     foreach ($name in 'pb-query','pb-dms') {
@@ -89,8 +100,11 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
     if ((& $sync $a $b) -notmatch '\(0 files changed\)') { throw 'Not idempotent' }
     $file = "$b/skills/pb-test/SKILL.md"
     [IO.File]::AppendAllText($file,'custom')
-    try { & $sync $a $b; throw 'Expected conflict' }
+    $conflict = @{}
+    try { & $sync $a $b -Report $conflict; throw 'Expected conflict' }
     catch { if ($_.Exception.Message -notlike 'Custom skill preserved*') { throw } }
+    if ($null -ne $conflict.After -or $conflict.Before.Codex.Count -ne 10 -or $conflict.Before.Claude.Count -ne 10 -or
+        'Custom' -notin $conflict.Before.Claude.Status) { throw 'Incomplete conflict report' }
     if (![IO.File]::ReadAllText($file).EndsWith('custom')) { throw 'Lost edits' }
 }
 $file = Join-Path $project 'AGENTS.md'
@@ -152,7 +166,7 @@ if ((ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$shared/project-root
 $checkout = Join-Path $shared 'repository'
 if ((git -C $checkout rev-parse HEAD) -ne (git -C $fixture rev-parse v1.0)) { throw 'Install' }
 $daily = [IO.File]::ReadAllText($entry)
-if (!$daily.Contains($safety) -or !$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v4') -or !$daily.Contains('monthly-release-check.ps1') -or !$daily.Contains('Check Playbook = 檢查 Playbook')) { throw 'Missing everyday defaults' }
+if (!$daily.Contains($safety) -or !$daily.Contains('沒有 AGENTS.md') -or !$daily.Contains('playbook-global:v5') -or !$daily.Contains('For shared pb-update runs') -or !$daily.Contains('monthly-release-check.ps1') -or !$daily.Contains('Check Playbook = 檢查 Playbook')) { throw 'Missing everyday defaults' }
 $legacy = [IO.File]::ReadAllText("$checkout/tools/legacy/global-v1.md").Replace('{repository}',$checkout)
 [IO.File]::WriteAllText($entry,"# Personal`n$safety`n$legacy`n# Retain this")
 $version = 'v1.1'
@@ -191,6 +205,7 @@ $again = @(& "$checkout/tools/update-playbook.ps1" | Where-Object { $_.Project }
 if ($again.Count -ne 2 -or 'Different' -notin $again.ProjectWeekly) { throw 'Already current scan' }
 $verified = [IO.File]::ReadAllText("$shared/logs/last-update.json") | ConvertFrom-Json
 if ($verified.RepositoryStatus -ne 'Verified' -or $verified.Registration.SharedRules -ne 'Verified' -or
+    $verified.Registration.Clients.After.Codex.Count -ne 10 -or $verified.Registration.Clients.After.Claude.Count -ne 10 -or
     $verified.Registration.Skills -ne 'Verified' -or $verified.Registration.Clients.Claude -ne 'Verified (10)' -or
     $verified.Registration.Clients.Codex -ne 'Verified (10)') { throw 'Incomplete update report' }
 $projectScan = @($again | Where-Object { $_.Project -eq $project })

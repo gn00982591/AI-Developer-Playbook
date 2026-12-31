@@ -63,8 +63,8 @@
   {
     "name": "pb-update",
     "title": "更新 Playbook / Update Playbook",
-    "zh": "先讀取適用的 agents/update-playbook.md，依「更新 Playbook」流程執行。預設更新共用安裝至最新正式版，保留鎖版與自訂規則。唯讀檢查專案，分別回報前後版本、驗證結果及待確認項目。",
-    "en": "Read the applicable agents/update-playbook.md first and follow Update Playbook. Default to the latest stable shared release. Preserve pins and custom rules. Check projects read-only. Report versions before and after, verification results and pending items separately.",
+    "zh": "先讀取適用的 agents/update-playbook.md，依「更新 Playbook」流程執行。預設更新共用安裝至最新正式版，保留鎖版與自訂規則。共用安裝執行 pb-update 時，即使同版也須同步、補裝並逐項驗證 Codex 與 Claude Code 官方技能。保留自訂內容，分列兩端差異，驗證不全不得宣告成功。唯讀檢查專案，分別回報前後版本、驗證結果及待確認項目。",
+    "en": "Read the applicable agents/update-playbook.md first and follow Update Playbook. Default to the latest stable shared release. Preserve pins and custom rules. For shared pb-update runs, sync, repair and verify each official Codex and Claude Code skill even on the same release. Preserve custom content, report differences per client and never claim success without complete verification. Check projects read-only. Report versions before and after, verification results and pending items separately.",
     "legacyMd": null,
     "legacyUi": null
   },

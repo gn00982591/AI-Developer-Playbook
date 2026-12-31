@@ -30,9 +30,14 @@ Use Traditional Chinese or English as requested. “Reply in English” and「�
 Check Playbook = 檢查 Playbook、Check weekly report format = 檢查週報格式、Update Playbook = 更新 Playbook、Repair Playbook = 修復 Playbook、Configure Playbook project roots = 設定 Playbook 專案目錄、Switch to shared Playbook = 切換為共用 Playbook。
 $end
 "@))
-$block = $v3.Replace('playbook-global:v3','playbook-global:v4').Replace($end,(@"
+$v4 = $v3.Replace('playbook-global:v3','playbook-global:v4').Replace($end,(@"
 每月首次使用共用 Playbook 時執行「$repo\tools\monthly-release-check.ps1」。明示唯讀、離線、手動維護及專案鎖版時略過。無輸出時不提示，有新版時提示版本及「更新 Playbook」，失敗時簡述原因並繼續原任務。不得自動安裝。
 On first shared Playbook use each local calendar month, run "$repo\tools\monthly-release-check.ps1". Skip explicit read-only, offline, manual maintenance and pinned projects. Stay silent on empty output, report newer versions with "Update Playbook", and briefly report errors without blocking work. Never auto-install.
+$end
+"@))
+$block = $v4.Replace('playbook-global:v4','playbook-global:v5').Replace($end,(@"
+共用安裝執行 pb-update 時，即使同版也須同步、補裝並逐項驗證 Codex 與 Claude Code 官方技能。保留自訂內容，分列兩端差異，驗證不全不得宣告成功。
+For shared pb-update runs, sync, repair and verify each official Codex and Claude Code skill even on the same release. Preserve custom content, report differences per client and never claim success without complete verification.
 $end
 "@))
 if ((Get-BookPathKind $file) -eq 'Blocked') { throw 'Global entry unavailable' }
@@ -54,7 +59,7 @@ if ($s.Contains($start) -or $s.Contains($end)) {
         throw "Ambiguous markers in $file"
     }
     $managed = $s.Substring($i,$j+$end.Length-$i).Replace("`r",'')
-    if (!$managed.Equals($v1.Replace("`r",'')) -and !$managed.Equals($v2.Replace("`r",'')) -and !$managed.Equals($v3.Replace("`r",'')) -and !$managed.Equals($block.Replace("`r",''))) { throw "Custom managed block in $file. Preserve and reconcile before retry." }
+    if (!$managed.Equals($v1.Replace("`r",'')) -and !$managed.Equals($v2.Replace("`r",'')) -and !$managed.Equals($v3.Replace("`r",'')) -and !$managed.Equals($v4.Replace("`r",'')) -and !$managed.Equals($block.Replace("`r",''))) { throw "Custom managed block in $file. Preserve and reconcile before retry." }
     $outside = $s.Remove($i,$j+$end.Length-$i)
     $new = $s.Substring(0,$i) + $block + $s.Substring($j+$end.Length)
 } else {
