@@ -44,8 +44,8 @@ Check Playbook = 檢查 Playbook、Check weekly report format = 檢查週報格�
 
 ### 更新結果驗收
 
-- 共用安裝執行 pb-update 時，即使同版也須同步、補裝並逐項驗證 Codex 與 Claude Code 官方技能。保留自訂內容，分列兩端差異，驗證不全不得宣告成功。 依 Registration.Clients.Expected、Before、After 列出兩端每項技能的狀態與原因。Installed 表示所有必要檔案相符，Missing 表示缺檔，Different 表示受管內容不同，Custom 表示保留自訂，Unverified 表示無法驗證。預查失敗時 After 為空，未執行技能寫入。僅檢查時不得執行同步。
-- For shared pb-update runs, sync, repair and verify each official Codex and Claude Code skill even on the same release. Preserve custom content, report differences per client and never claim success without complete verification. Use Registration.Clients.Expected, Before and After to list each client's skills with status and reason. Installed means all required files match, Missing indicates absent files, Different means managed content differs, Custom preserves edits and Unverified means inspection failed. Failed preflight leaves After null and writes no skills. Never sync during checks.
+- 共用安裝執行 pb-update 時，即使同版也須同步、補裝並逐項驗證 Codex 與 Claude Code 官方技能。保留自訂內容，分列兩端差異，驗證不全不得宣告成功。 依 Registration.Clients.Expected、Before、After 列出兩端每項技能的狀態與原因。Installed 表示所有必要檔案相符，Missing 表示缺檔，Different 表示受管內容不同，Custom 表示保留自訂，Unverified 表示無法驗證。預查失敗時 After 為空，未執行技能寫入。缺檔和內容不同可同時發生，分列 MissingFiles 與 DifferentFiles。僅檢查時不得執行同步。
+- For shared pb-update runs, sync, repair and verify each official Codex and Claude Code skill even on the same release. Preserve custom content, report differences per client and never claim success without complete verification. Use Registration.Clients.Expected, Before and After to list each client's skills with status and reason. Installed means all required files match, Missing indicates absent files, Different means managed content differs, Custom preserves edits and Unverified means inspection failed. Failed preflight leaves After null and writes no skills. Report MissingFiles and DifferentFiles separately even if both affect one skill. Never sync during checks.
 - 分列 Repository、共用入口、Codex 與 Claude Code 驗證、淘汰備份與保留項目。舊版首次升級查主控台輸出。缺任何必要驗證不得宣稱全部成功。只有正式更新可補裝與移出已驗證的淘汰技能。
 - Report repository, shared rules, each client's verification, retired backups and preserved items separately. For older runners check console output. Never claim full success without all required evidence. Only actual installation or update may repair or retire managed skills.
 
@@ -59,11 +59,11 @@ Check Playbook = 檢查 Playbook、Check weekly report format = 檢查週報格�
 
 對照專案明定的格式與例外。缺少、外部或無法安全讀取者標待確認，提供明確主檔路徑後依[唯讀檢查說明](../docs/Installation.md#進度表唯讀檢查)處理。不得在更新時建立、覆寫、修復或另存使用者的 Excel。
 
-先看各工作簿的 Sheets、SkippedSheets 和 ProgressSheets 統計。核對 ApprovedCustom 的專案核准來源，不用共用預設值覆蓋已核准的例外。部分工作表未辨識、超限、鎖定或無權限時，保留其他表的差異，逐檔列原因與下一步。同步目錄不遞迴。入口 AGENTS.md 只有一個明確主檔宣告（例如 `<!-- playbook-progress: main.xlsx -->`）時，自動接續唯讀驗證該相對路徑。須已釘選、無召回風險且通過路徑檢查。一般連結及多個候選不自動開啟。
-Do not recurse into synced folders. Automatically audit only a unique explicit AGENTS.md declaration such as `<!-- playbook-progress: main.xlsx -->` using a pinned, safe relative path without recall risk. Never open ordinary links or ambiguous candidates automatically.
+先看各工作簿的 Sheets、SkippedSheets 和 ProgressSheets 統計。核對 ApprovedCustom 的專案核准來源，不用共用預設值覆蓋已核准的例外。部分工作表未辨識、超限、鎖定或無權限時，保留其他表的差異，逐檔列原因與下一步。同步目錄不遞迴。入口 AGENTS.md 只有一個明確主檔宣告（例如 `<!-- playbook-progress: main.xlsx -->`）時，自動接續唯讀驗證該相對路徑。須已釘選、無召回風險且通過路徑檢查。一般連結、程式碼範例、重複或不完整宣告不自動開啟。
+Do not recurse into synced folders. Automatically audit only a unique explicit AGENTS.md declaration such as `<!-- playbook-progress: main.xlsx -->` using a pinned, safe relative path without recall risk. Never open ordinary links, code examples, duplicate or malformed declarations automatically.
 
-- 在指定根目錄內辨識 `Use the global shared Playbook templates/AGENTS.md.` 及標準共用入口。無本層入口時追溯最近上層，遇自訂或鎖版規則保留待查。以 EntryOrigin 和 EntryPath 核對來源。
-- Within each configured root, recognize `Use the global shared Playbook templates/AGENTS.md.` and standard shared entries. Without a local entry, inspect the nearest ancestor. Keep custom or pinned parents pending. Check EntryOrigin and EntryPath.
+- 在指定根目錄內辨識 `Use the global shared Playbook templates/AGENTS.md.` 及標準共用入口。無本層入口時追溯最近上層，遇自訂或鎖版規則保留待查。重疊根目錄先查上層，重複或不完整的共用區塊不得判定通過。以 EntryOrigin 和 EntryPath 核對來源。
+- Within each configured root, recognize `Use the global shared Playbook templates/AGENTS.md.` and standard shared entries. Without a local entry, inspect the nearest ancestor. Keep custom or pinned parents pending. Visit enclosing roots first and flag duplicate or incomplete shared blocks. Check EntryOrigin and EntryPath.
 - 入口首行 `<!-- playbook-status: moved -->` 或 `<!-- playbook-status: closed -->` 代表已搬移或結案。遞迴略過 backup、backups、備份、output、outputs、輸出及 .ai-output。查 IgnoredItems，禁止從路徑消失推定已搬移。
 - A leading `<!-- playbook-status: moved -->` or `<!-- playbook-status: closed -->` marks moved or closed projects. Skip backup, backups, 備份, output, outputs, 輸出 and .ai-output during discovery. Inspect IgnoredItems. Never infer relocation from a missing path.
 - 查 Findings、FindingCounts 及 ScanFailures。RuleMismatch 核對規則，ToolUnresolved 查判讀原因，FileUnavailable 查檔案可用性，ScopeLimited 確認範圍。保留原始 Review 與逐檔原因。

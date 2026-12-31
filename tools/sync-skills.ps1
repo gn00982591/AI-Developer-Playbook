@@ -26,6 +26,7 @@ function New-SkillPlan($Path,$Body,$Legacy,[bool]$Yaml) {
     $new = $Body + $prefix + (Get-SkillDigest $Body) + $suffix + "`n"
     $expected[$Path] = $new
     $old = $null
+    if ([IO.Directory]::Exists($Path)) { throw "Expected a skill file: $Path" }
     if ([IO.File]::Exists($Path)) {
         $old = [IO.File]::ReadAllText($Path)
         if ($old.Equals($new)) { return }
@@ -103,7 +104,7 @@ foreach ($item in $catalog) {
     $displayName = if ($item.PSObject.Properties['displayName']) { $item.displayName } else { "pb $title" }
     foreach ($isClaude in $false,$true) {
         $client = if ($isClaude) { 'Claude' } else { 'Codex' }
-        $row = [ordered]@{Name=$name; Status='Installed'; Detail=''}
+        $row = [ordered]@{Name=$name; Status='Installed'; Detail=''; MissingFiles=@(); DifferentFiles=@()}
         $inventory[$client] += $row
         try {
             $root = if ($isClaude) { $ClaudeHome } else { $CodexHome }
@@ -130,7 +131,9 @@ policy:
             New-SkillPlan $path $md $legacy $false
             )
             if ($changes.Count) {
-                $row.Status = if (@($changes | Where-Object { $null -eq $_.Old }).Count) { 'Missing' } else { 'Different' }
+                $row.MissingFiles = @(foreach ($change in $changes) { if ($null -eq $change.Old) { $change.Path } })
+                $row.DifferentFiles = @(foreach ($change in $changes) { if ($null -ne $change.Old) { $change.Path } })
+                $row.Status = if ($row.MissingFiles.Count) { 'Missing' } else { 'Different' }
                 $row.Detail = ($changes.Path -join ', ')
                 $changes
             }
@@ -148,7 +151,8 @@ function Read-Inventory($phase) {
     $Report[$phase] = @{Codex=$snapshot.Codex; Claude=$snapshot.Claude}
     foreach ($client in 'Codex','Claude') {
         $summary = foreach ($row in $snapshot[$client]) {
-            "$($row.Name)=$($row.Status)"
+            $detail = if ($row.MissingFiles.Count -and $row.DifferentFiles.Count) { '+Different' } else { '' }
+            "$($row.Name)=$($row.Status)$detail"
         }
         Write-Information "$client $phase ($($names.Count)): $($summary -join ', ')" -InformationAction Continue
     }
@@ -159,13 +163,13 @@ function Read-Inventory($phase) {
 $Report.Expected = @($catalog.name)
 $Report.After = $null
 $plan = @(Read-Inventory Before)
+if ($expected.Count -ne 3 * $names.Count) { throw 'Incomplete skill manifest' }
 try {
     foreach ($entry in $plan) {
         if ($null -eq $entry.Old) { Save-BookText $entry.Path $entry.New -NewOnly }
         else { Save-BookText $entry.Path $entry.New -Expected $entry.Old -Backup }
         if (![IO.File]::ReadAllText($entry.Path).Equals($entry.New)) { throw "Skill verification failed: $($entry.Path)" }
     }
-    if ($expected.Count -ne 3 * $names.Count) { throw 'Incomplete skill manifest' }
     foreach ($client in 'Codex','Claude') {
         $claude = $client -eq 'Claude'
         $root = if ($claude) { $ClaudeHome } else { $CodexHome }

@@ -50,6 +50,14 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
         if (@($upgrade.Before[$client] | Where-Object { $_.Status -eq $state }).Count -ne 2) { throw "Wrong upgrade inventory for $client" }
     }
     if ((& $sync $a $b) -notmatch '\(0 files changed\)') { throw 'Project skills not stable after upgrade' }
+    # A single Codex skill can have both an outdated UI and a missing body.
+    [IO.File]::WriteAllText($uiPath,$original)
+    [IO.File]::Delete("$a/skills/pb-resume-all/SKILL.md")
+    $mixed = @{}
+    & $sync $a $b -Report $mixed
+    $row = $mixed.Before.Codex | Where-Object Name -eq 'pb-resume-all'
+    if ($row.MissingFiles.Count -ne 1 -or $row.DifferentFiles.Count -ne 1 -or
+        $row.MissingFiles[0] -notlike '*SKILL.md' -or $row.DifferentFiles[0] -notlike '*openai.yaml') { throw 'Mixed skill drift hidden' }
     # Partial installations must heal even when no release changes.
     [IO.File]::Delete("$a/skills/pb-test/agents/openai.yaml")
     [IO.File]::Delete("$b/skills/pb-test/SKILL.md")
@@ -538,6 +546,18 @@ if ($unsafe[-1].Skipped -ne 1 -or $unsafe[-1].ScanCoverage -ne 'Partial') { thro
         'FileUnavailable' -notin $rows[-1].FindingCounts.Name -or 'ToolUnresolved' -notin $rows[-1].FindingCounts.Name) {
         throw "Discovery classification: $($rows | ConvertTo-Json -Depth 5)"
     }
+    $app = "$fixtureRoot/parent/group/app"
+    $overlap = @(& $scan -ProjectRoot $app,"$fixtureRoot/parent" -SharedActive -VersionStatus Current -Summary)
+    $child = @($overlap | Where-Object { $_.Project -like '*app' })
+    if ($child.Count -ne 1 -or $child[0].EntryOrigin -ne 'Inherited' -or !$child[0].CentralEntry) { throw 'Overlapping roots lost inherited rules' }
+    $entryFile = "$fixtureRoot/parent/AGENTS.md"
+    [IO.File]::AppendAllText($entryFile,"`n<!-- playbook-progress: missing.xlsx -->")
+    $withTracker = @(& $scan -ProjectRoot "$fixtureRoot/parent" -SharedActive -VersionStatus Current)
+    if ($withTracker[0].EntryFormat -ne 'LegacyEnglish' -or 'FileUnavailable' -notin $withTracker[0].Findings) { throw 'Tracker changed routing' }
+    $block = "<!-- shared-playbook:v1 -->`nShared`n<!-- /shared-playbook:v1 -->"
+    [IO.File]::WriteAllText($entryFile,"$block`n$block")
+    $duplicate = @(& $scan -ProjectRoot "$fixtureRoot/parent" -SharedActive -VersionStatus Current)
+    if ($duplicate[0].CentralEntry -or !$duplicate[0].NeedsReview -or 'RuleMismatch' -notin $duplicate[0].Findings) { throw 'Ambiguous bridge accepted' }
     $absent = @(& $scan -ProjectRoot "$fixtureRoot/plain","$fixtureRoot/unknown" -Summary -VersionStatus Current)
     if ($absent[0].EntryOrigin -ne 'Missing' -or 'RuleMismatch' -notin $absent[0].Findings -or
         $absent[-1].ScanFailures[0].Category -ne 'FileUnavailable') { throw 'Missing vs inaccessible' }
@@ -560,6 +580,11 @@ if ($unsafe[-1].Skipped -ne 1 -or $unsafe[-1].ScanCoverage -ne 'Partial') { thro
         }
         $node
     }
+    foreach ($sample in "~~~md`n$main`n~~~","    $main", ('```md' + "`n$main`n" + '```')) {
+        if (@(Get-DeclaredTrackers $fixtureRoot $sample $true).Count) { throw 'Example triggered workbook access' }
+    }
+    $malformed = @(Get-DeclaredTrackers $fixtureRoot "$main`n<!-- playbook-progress: other.xlsx" $true)
+    if ('InvalidDeclaration' -notin $malformed.Reason -or 'Match' -in $malformed.Status) { throw 'Malformed selection accepted' }
     $picked = @(Get-DeclaredTrackers $fixtureRoot "$main`n[Project Tracker](extra.xlsx)" $true)
     if ($picked.Count -ne 2 -or $picked[0].Reason -ne 'SyncedEntryOnly' -or $picked[1].Status -ne 'Match' -or
         (Get-FileHash $filePath).Hash -ne $beforeHash) { throw "Pinned audit: $($picked | ConvertTo-Json -Depth 4)" }
