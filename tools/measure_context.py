@@ -35,6 +35,9 @@ def blocks(text):
 
 def select(text, labels):
     header = text.split("<!-- ai-developer-playbook:", 1)[0]
+    index = read("docs/Token_Saving.md").split("## 1. ", 1)[0]
+    assert "## 共用範本任務索引" in index and "docs/Token_Saving.md" in header
+    header += index
     rules = blocks(text)
     routes = dict(re.findall(r"(?m)^- (.+?) → (.+)$", header))
     selected = [header, rules["update-playbook"]]
@@ -99,9 +102,19 @@ def measure():
               f"selected={after} saving={1-after/before:.1%}")
         if after >= before:
             print(f"::warning::{name} no savings against reference")
+    assert tokens(template) <= tokens(previous), "Review full template growth"
+    seen = {}
     for folder, limit in [("agents", 3000), ("presets", 1500), ("templates", 2000)]:
         for path in sorted((ROOT / folder).glob("*.md")):
-            size = len(path.read_text(encoding="utf-8-sig"))
+            content = path.read_text(encoding="utf-8-sig")
+            size = len(content)
+            for line_no, line in enumerate(content.splitlines(), 1):
+                if len(line.strip()) < 80:
+                    continue
+                location = f"{path.relative_to(ROOT)}:{line_no}"
+                first = seen.setdefault(line.strip(), location)
+                if first != location:
+                    print(f"Review repeated text: {first} and {location}")
             if size > limit:
                 print(f"Review length: {path.name} {size} characters, target {limit}")
 

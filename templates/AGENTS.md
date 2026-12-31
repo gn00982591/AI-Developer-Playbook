@@ -1,55 +1,17 @@
 # AGENTS.md Template
 
-本檔記錄專案差異。
-
 ## Playbook Location
 
-Playbook 根目錄為 `.agents/AI-Developer-Playbook/`，`presets/`、`agents/` 相對於此。
+`presets/`、`agents/`、`docs/` 相對於 `.agents/AI-Developer-Playbook/`。
 
 ## Runtime Rule Loading
 
-每次任務先讀專案根目錄 `AGENTS.md`，再讀 `.ai-rules/` 內所有適用的 Markdown 規則。依 Preset / Stage 優先用指定 Snapshot，僅從指定版 Playbook 補讀缺少的必要模組，勿掃全庫。
-同一任務中，來源、版本及內容確認未變且全文仍在上下文時沿用。切換 Stage 只補讀新增或變更的規則。內容缺漏或不確定時重讀相關原文。工具先回傳命中行與路徑，按需展開，保留必要驗證證據。
+完整讀專案 `AGENTS.md`。僅共用範本依 `docs/Token_Saving.md` 檔首任務索引選讀，必讀本段及 update-playbook。索引缺漏、範圍不明、指定必讀或全面審查時讀全文。
 
-長文件先查導引或標題（排除程式碼區塊），讀至下一個同級或更高標題前，補齊開頭共通規則、上層條件、相依規則與驗證要求。查版本、路徑、範例時直接定位版本號、檔名或案例。文字足夠時略過重複圖示。全文審查、指定必讀或範圍不明時完整讀取。
+依使用者指示、專案 AGENTS.md、專案 `.ai-rules/`、Playbook 預設的順序選規則。讀完適用的 Markdown，按 Preset / Stage 優先用指定 Snapshot，缺項才補指定版模組。不得越過全域安全底線。隔離測試或例行發布須記錄核准依據、環境、範圍、有效條件與失效處理。不繼承未指定例外，不填密碼或完整連線字串。
 
-建立或修改 Git 提交訊息、PR 標題或 squash 訊息前，所有 Preset 與 Stage 均依上述版本及 Snapshot 規則載入 `agents/git.md`，套用共用英文訊息格式及專案 scope。對話語言維持原設定。
-
-規則優先順序：
-
-```text
-1. 使用者本次明確指示
-2. Project AGENTS.md
-3. Project .ai-rules/
-4. Playbook 通用預設
-```
-
-優先順序用於選取適用規則。不得以覆寫、路徑或版本差異越過全域安全底線。專案若核准隔離測試或例行發布，記錄核准依據、環境識別、允許範圍、有效條件與失效處理。不填入密碼或完整連線字串。未指定不繼承其他專案例外。
-
-建議啟動指令：
-
-```text
-先讀專案 AGENTS.md，依 Preset / Stage 優先用指定 Snapshot，按需補讀 Playbook。
-Read project AGENTS.md first. For this Preset / Stage, prefer the designated Snapshot and load missing Playbook rules as needed.
-```
-
-## 共用範本任務索引 / Shared template index
-
-只有共用範本可選讀。必讀檔首至本節及 update-playbook 全段。專案入口完整讀取。合併適用項與相依規則，不明讀全文。
-Shared template only. Read through this index and all of update-playbook. Read project instructions fully. Combine applicable sections and dependencies. If unclear read all.
-
-- 需求至審查 / Requirements through review → main-specs
-- 改碼或審查 / Code changes or review → security-workflow, code-comments
-- 規格或紀錄 / Specs or records → document-maintenance
-- 進度或控版 / Progress or tracking → document-maintenance, project-progress, weekly-report
-- 建立、接續、整理 / Setup, resume, organize → project-setup + 進度 / progress
-- 週報 / Weekly → weekly-report
-- 會議 / Minutes → meeting-minutes
-- 資料存取 / Data access → Data Access References
-- 產檔或清理 / Output or cleanup → 工作暫存位置、暫存清理與工具保護
-- Preset → Recommended Playbook Preset, Preset Materialization
-- 驗收 / Verification → Validation Notes
-- 建檔 / Project configuration → 全文 / full file
+同任務只重用來源、版本與內容未變且仍可核實的原文。切換階段補讀缺漏與異動。長文件先定位標題（排除程式碼），讀到下一同級或更高標題前，含共通條件、相依與驗收。工具先列命中位置及證據，按需展開。
+建立或修改提交訊息、PR 標題或 squash 訊息前一律依上述來源載入 `agents/git.md`，採共用英文格式與專案 scope，對話語言不變。
 
 <!-- ai-developer-playbook:security-workflow -->
 ## 開發資安流程

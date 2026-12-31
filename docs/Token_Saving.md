@@ -1,5 +1,23 @@
 # Token 節省原則
 
+## 共用範本任務索引 / Shared template index
+
+只有共用範本可選讀。必讀範本檔首至首個管理區塊前及 update-playbook 全段。專案入口完整讀取。合併適用項與相依規則，不明讀全文。
+Shared template only. Read the template header before the first managed block, this index and all of update-playbook. Read project instructions fully. Combine applicable sections and dependencies. If unclear read all.
+
+- 需求至審查 / Requirements through review → main-specs
+- 改碼或審查 / Code changes or review → security-workflow, code-comments
+- 規格或紀錄 / Specs or records → document-maintenance
+- 進度或控版 / Progress or tracking → document-maintenance, project-progress, weekly-report
+- 建立、接續、整理 / Setup, resume, organize → project-setup + 進度 / progress
+- 週報 / Weekly → weekly-report
+- 會議 / Minutes → meeting-minutes
+- 資料存取 / Data access → Data Access References
+- 產檔或清理 / Output or cleanup → 工作暫存位置、暫存清理與工具保護
+- Preset → Recommended Playbook Preset, Preset Materialization
+- 驗收 / Verification → Validation Notes
+- 建檔 / Project configuration → 全文 / full file
+
 ## 1. 不要重複掃描 Repository
 
 先確認專案、版本與任務範圍。依 [Token Saving Rules](../agents/token-saving.md) 接續既有紀錄，避免每個階段重掃。
@@ -43,3 +61,16 @@
 ## 6. 最小修改原則
 
 限定變更與測試範圍，涵蓋必要回歸。避免無關重構、重述整個系統及重貼長輸出。
+
+## 建議啟動指令 / Start a task
+
+```text
+先讀專案 AGENTS.md，依 Preset / Stage 優先用指定 Snapshot，按需補讀 Playbook。
+Read project AGENTS.md first. For this Preset / Stage, prefer the designated Snapshot and load missing Playbook rules as needed.
+```
+
+## 量測範圍 / Measurement scope
+
+`tools/measure_context.py` 用 o200k_base 比較固定版本全文、目前全文與共用範本分段讀取，含索引與固定模組。長度與重複提示只供審查，勿刪必要規則。實際客戶端若載入全文，應看全文欄。專案指令、模型輸出與工具歷程另計。
+
+`tools/measure_context.py` compares a pinned baseline, full current files and selected shared sections including the index and fixed modules using o200k_base. Review length and duplicate notices without removing required rules. Use full counts for clients loading whole files. Project instructions, model output and tool history are excluded.
