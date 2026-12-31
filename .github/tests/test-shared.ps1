@@ -12,8 +12,12 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
     & $sync $a $b
     foreach ($root in $a,$b) {
       $skills = @(Get-ChildItem "$root/skills/*/SKILL.md")
-      if ($skills.Count -ne 8 -or $skills.Directory.Name -contains 'pb-query' -or $skills.Directory.Name -contains 'pb-dms') { throw 'Wrong skill count' }
+      if ($skills.Count -ne 10 -or $skills.Directory.Name -contains 'pb-query' -or $skills.Directory.Name -contains 'pb-dms') { throw 'Wrong skill count' }
       if (![IO.File]::ReadAllText("$root/skills/pb-update/SKILL.md").Contains('agents/update-playbook.md')) { throw 'Missing update instructions' }
+      $newProject = [IO.File]::ReadAllText("$root/skills/pb-new/SKILL.md")
+      $resumeAll = [IO.File]::ReadAllText("$root/skills/pb-resume-all/SKILL.md")
+      if (!$newProject.Contains('tasks.md') -or !$newProject.Contains('子專案') -or
+          !$resumeAll.Contains('不逐項確認') -or !$resumeAll.Contains('without per-item confirmation')) { throw 'Missing project or batch instructions' }
       foreach ($skill in $skills) {
         $body = [IO.File]::ReadAllText($skill.FullName)
         if ($root -eq $b) {
@@ -32,12 +36,21 @@ $env:CLAUDE_CONFIG_DIR = Join-Path $env:RUNNER_TEMP 'shared-claude'
         }
       }
     }
+    # Upgrade an eight-skill Claude installation and adopt unmarked original Codex UI files.
+    foreach ($name in 'pb-new','pb-resume-all') {
+        [IO.File]::Delete("$b/skills/$name/SKILL.md")
+        $uiPath = "$a/skills/$name/agents/openai.yaml"
+        $original = [IO.File]::ReadAllText($uiPath).Split('#')[0].Replace("`r`n","`n")
+        [IO.File]::WriteAllText($uiPath,$original)
+    }
+    & $sync $a $b
+    if ((& $sync $a $b) -notmatch '\(0 files changed\)') { throw 'Project skills not stable after upgrade' }
     # Partial installations must heal even when no release changes.
     [IO.File]::Delete("$a/skills/pb-test/agents/openai.yaml")
     [IO.File]::Delete("$b/skills/pb-test/SKILL.md")
     $report = @{}
     & $sync $a $b -Report $report
-    if ($report.Codex -ne 'Verified (8)' -or $report.Claude -ne 'Verified (8)' -or
+    if ($report.Codex -ne 'Verified (10)' -or $report.Claude -ne 'Verified (10)' -or
         !(Test-Path "$a/skills/pb-test/agents/openai.yaml") -or !(Test-Path "$b/skills/pb-test/SKILL.md")) { throw 'Missing skill repair' }
     foreach ($name in 'pb-query','pb-dms') {
         $folder = "$b/skills/$name"
@@ -178,8 +191,8 @@ $again = @(& "$checkout/tools/update-playbook.ps1" | Where-Object { $_.Project }
 if ($again.Count -ne 2 -or 'Different' -notin $again.ProjectWeekly) { throw 'Already current scan' }
 $verified = [IO.File]::ReadAllText("$shared/logs/last-update.json") | ConvertFrom-Json
 if ($verified.RepositoryStatus -ne 'Verified' -or $verified.Registration.SharedRules -ne 'Verified' -or
-    $verified.Registration.Skills -ne 'Verified' -or $verified.Registration.Clients.Claude -ne 'Verified (8)' -or
-    $verified.Registration.Clients.Codex -ne 'Verified (8)') { throw 'Incomplete update report' }
+    $verified.Registration.Skills -ne 'Verified' -or $verified.Registration.Clients.Claude -ne 'Verified (10)' -or
+    $verified.Registration.Clients.Codex -ne 'Verified (10)') { throw 'Incomplete update report' }
 $projectScan = @($again | Where-Object { $_.Project -eq $project })
 if ($projectScan[0].ProgressStatus -ne 'Match' -or (Get-FileHash $tracker).Hash -ne $trackerHash) { throw 'Progress scan on daily update' }
 [IO.File]::WriteAllText($file,$first)
