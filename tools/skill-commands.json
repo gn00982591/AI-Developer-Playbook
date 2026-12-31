@@ -45,8 +45,8 @@
   {
     "name": "pb-weekly",
     "title": "英文支援週報 / English support report",
-    "zh": "唯讀。按本機日期從上週五至今日（含）產生極簡英文支援週報，標日期，只列已核實支援事項，註明資料缺口。",
-    "en": "Read only. Write a very brief English support-only weekly report from the previous Friday through today inclusive in local time. Show dates, use verified records only, flag missing coverage.",
+    "zh": "唯讀。按本機日期從上週五至今日（含）產生極簡英文支援週報，標日期，只列已核實支援事項，註明資料缺口。保留 Support content 格式。除非指定只要該欄，文末另起一行只列本期預估總工時（純數字，如 8.5），不列逐案工時。優先採用本期既有估算，否則依已核實的處理步驟與複雜度估算，排除等待、未來工作及重複紀錄。無法可靠估算完整總數時填 N/A。",
+    "en": "Read only. Write a very brief English support-only weekly report from the previous Friday through today inclusive in local time. Show dates, use verified records only, flag missing coverage. Keep Support content unchanged. Unless only that field is requested, append just the total estimated hours for the period on a separate final line (number only, e.g. 8.5). Omit per-case hours. Prefer existing estimates for the period, otherwise estimate from verified actions and complexity. Exclude waiting, future work and duplicates. Use N/A if the full total cannot be reliably estimated.",
     "legacyMd": "C554C9D7C08A702E67C615FE69D8535B955A148EE3C09B0C79CAA87401655B20",
     "legacyUi": "D84F9E49E8D16BD8CCB7BB8E099D9EB11C7605B4E6AD0762919E83F8514C8BC3",
     "displayName": "pb 產生週報(en) / Generate weekly report (EN)"
