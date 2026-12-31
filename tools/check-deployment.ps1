@@ -95,7 +95,7 @@ function Get-Dependencies($path,$rules) {
         [pscustomobject]@{Name=$name; Type='Skill'; Status=$status}
     }
 }
-function Get-Report($path,[bool]$EntryOnly) {
+function Get-Report($path,[bool]$EntryOnly,$ParentEntry) {
     $entry = Join-Path $path 'AGENTS.md'
     $snap = Join-Path $path '.ai-rules'
     $book = Join-Path $path '.agents/AI-Developer-Playbook'
@@ -105,6 +105,13 @@ function Get-Report($path,[bool]$EntryOnly) {
     $hasEntry = Test-Path -LiteralPath $entry
     if (!$hasEntry -and !$hasSnapshot -and !$hasBook -and !(Test-Path -LiteralPath (Join-Path $path '.git'))) { return }
     $rules = if ($hasEntry) { Read-Text $entry } else { '' }
+    # Only an unambiguous declaration at the start of the local entry changes scope.
+    if ($rules -match '\A\s*<!-- playbook-status: (moved|closed) -->' -and
+        [regex]::Matches($rules,'(?i)<!--\s*playbook-status:').Count -eq 1) {
+        $reason = if ($Matches[1] -eq 'moved') { 'Moved' } else { 'Closed' }
+        $omitted.Add([pscustomobject]@{Path=$path; Reason=$reason})
+        return
+    }
     $changes = @(if ($hasSnapshot -and !$EntryOnly) {
         $names = @(Get-ChildItem -LiteralPath $snap -File -Filter '*.md' -Force | ForEach-Object { $_.Name }) + $expectedAgents
         foreach ($name in $names | Sort-Object -Unique) {
@@ -120,6 +127,10 @@ function Get-Report($path,[bool]$EntryOnly) {
     $mode = 'Unknown'
     $standard = $rules.Trim() -ceq $template.Trim()
     $shared = $rules.Trim() -ceq '<!-- playbook-project:shared:v2 -->' + "`n" + '使用全域共用 Playbook 的 templates/AGENTS.md，忽略本機獨立副本，保留 .ai-rules/ 優先順序。'
+    $english = $rules.Trim() -match '(?i)\A(?:<!-- playbook-project:shared:v[12] -->\s*)?Use (?:the )?(?:global )?shared Playbook(?:''s)? templates/AGENTS\.md(?:, ignore (?:the )?local standalone copy, and preserve \.ai-rules/ precedence)?\.?\z'
+    $shared = $shared -or $english
+    $origin = if ($hasEntry) { 'Local' } elseif ($ParentEntry) { 'Inherited' } elseif ($SharedActive) { 'Global' } else { 'Missing' }
+    $blockedParent = !$hasEntry -and $ParentEntry -and !$ParentEntry.CanInherit
     $bridge = [regex]::Match($rules,'(?s)\A\s*<!-- shared-playbook:(v[12]) -->.*?<!-- /shared-playbook:\1 -->')
     $body = $rules.Substring($bridge.Length)
     $workspace = if ($body -match '(?m)^# .*專案管理') { 'Management' } elseif ($body -match '(?m)^# .*程式開發') { 'Development' } else { 'Unspecified' }
@@ -127,7 +138,8 @@ function Get-Report($path,[bool]$EntryOnly) {
     $dependencyReview = @($deps | Where-Object { $_.Status -ne 'Present' }).Count
     $customWeekly = $body -match '(?m)^#{1,6}\s+.*(?:英文支援週報格式|自訂週報|週報專屬格式)'
     $pin = $body -match '(?im)^\s*(?:[-*#]+\s*)?(?:AI-Developer-)?Playbook\s*(?:鎖版|固定版本|pinned|@v\d|版本鎖定)' 
-    if ($pin) { $mode = 'Pinned' }
+    if ($blockedParent) { $mode = 'ParentReview' }
+    elseif ($pin) { $mode = 'Pinned' }
     elseif ($bridge.Success) {
         $mode = 'Shared+Custom'
         if ($SharedActive) {
@@ -150,10 +162,27 @@ function Get-Report($path,[bool]$EntryOnly) {
     $trackers = @(Get-DeclaredTrackers $path $body $EntryOnly)
     $trackerReview = @($trackers | Where-Object { $_.Status -notin 'Match','ApprovedCustom' }).Count
     $review = $trackerReview -or $VersionStatus -ne 'Current' -or $dependencyReview -or $general -in @('Uninspected','Review','Missing','Custom') -or $state -in @('Review','Missing','Custom') -or ($bridge.Success -and !$SharedActive)
+    $findings = @(foreach ($tracker in $trackers) {
+        if ($tracker.Status -eq 'Different' -or $tracker.Reason -in 'InvalidProfile','MissingConfiguredSheet') { 'RuleMismatch' }
+        elseif ($tracker.Reason -in 'Missing','Locked','AccessDenied','UnsafePath','UnknownCloudTag','NotPinned') { 'FileUnavailable' }
+        elseif ($tracker.Reason -eq 'SyncedEntryOnly') { 'ScopeLimited' }
+        elseif ($tracker.Status -eq 'Review') { 'ToolUnresolved' }
+    }
+    if ($changes.Count -or $general -in 'Different','Missing' -or $origin -eq 'Missing') { 'RuleMismatch' }
+    if ($dependencyReview) { 'DependencyReview' }
+    if ($VersionStatus -ne 'Current') { 'VersionUnverified' }
+    if ($general -eq 'Uninspected') { 'ScopeLimited' }
+    if ($pin) { 'Pinned' }
+    elseif ($general -eq 'Review') { 'ToolUnresolved' })
     [pscustomobject]@{
+        EntryOrigin=$origin
+        EntryPath=if ($hasEntry) { $entry } elseif ($ParentEntry) { $ParentEntry.Path } else { $null }
+        EntryFormat=if ($english) { 'LegacyEnglish' } elseif ($shared) { 'Shared' } elseif ($bridge.Success) { 'Bridge' } else { $mode }
+        CanInherit=[bool]($shared -and !$hasSnapshot -and !$pin)
+        Findings=@($findings | Sort-Object -Unique)
         ProgressWorkbooks=$trackers
         ProgressStatus=if (!$trackers.Count) { 'NotDeclared' } elseif ($trackerReview) { 'Review' } elseif ('ApprovedCustom' -in $trackers.Status) { 'ApprovedCustom' } else { 'Match' }
-        ScanMode=if ($EntryOnly) { 'SyncedEntryOnly' } else { 'LocalProject' }
+        ScanMode=if ($EntryOnly -and @($trackers | Where-Object { $_.Reason -notin 'SyncedEntryOnly','InvalidProfile' }).Count) { 'SyncedDeclaredFile' } elseif ($EntryOnly) { 'SyncedEntryOnly' } else { 'LocalProject' }
         VersionStatus=$VersionStatus; GeneralSource=$generalSource; FileComparison=$general
         EffectiveStatus=if ($review) { 'Review' } elseif ($general -eq 'Different') { 'Different' } else { 'Expected' }
         CustomReport=if ($customWeekly) { 'CustomRetained' } else { 'NotDeclared' }
@@ -162,7 +191,7 @@ function Get-Report($path,[bool]$EntryOnly) {
         HistoricalReference=[bool]($body -match '/blob/[a-f0-9]{7,40}/|(?:核對|採用).*?v\d+\.\d+')
         LegacyPath=[bool](!$hasBook -and $body -match '\.agents[/\\]AI-Developer-Playbook')
         WeeklyOverride=$customWeekly
-        Project=$path; Mode=$mode; CentralEntry=[bool]($bridge.Success -or $rules -match 'playbook-project:shared:v2|playbook-update:v2')
+        Project=$path; Mode=$mode; CentralEntry=[bool]($shared -or ($origin -eq 'Inherited' -and !$blockedParent) -or $bridge.Success -or $rules -match 'playbook-project:shared:v2|playbook-update:v2')
         SnapshotWeekly=$sw; ProjectWeekly=$pw; EffectiveSource=$source; Weekly=$state
         SnapshotDifferences=$changes -join ', '; PresetChecked=$Preset
     }
@@ -187,13 +216,25 @@ function Test-KnownSkillAlias($Child) {
         (Get-BookPathKind $expected) -eq 'Local' -and (Test-Path -LiteralPath $expected -PathType Container)
 }
 $omitted = [Collections.Generic.List[object]]::new()
-function Find-Project($path,[switch]$Explicit) {
+$scanFailures = [Collections.Generic.List[object]]::new()
+function Add-ScanFailure($path,$failure) {
+    $issues.Add("$path : $failure")
+    $type = if ($failure.CategoryInfo.Category -in 'ObjectNotFound','PermissionDenied' -or
+        $failure.Exception.GetBaseException() -is [IO.IOException] -or
+        $failure.Exception.Message -match 'Blocked|Unavailable|Linked|Skipped drive') { 'FileUnavailable' } else { 'ToolUnresolved' }
+    $scanFailures.Add([pscustomobject]@{Path=$path; Category=$type; Reason=$failure.Exception.Message})
+}
+function Find-Project($path,[switch]$Explicit,$ParentEntry) {
     try {
         $kind = Get-BookPathKind $path
         if ($kind -eq 'Blocked') { throw 'Blocked ancestor' }
         $dir = Get-Item -LiteralPath $path -Force
         $linked = $kind -eq 'Synced'
         if (!$dir.PSIsContainer -or !$dir.Parent -or !(Test-LocalItem $dir) -or ($linked -and !$Explicit)) { throw 'Skipped drive, link or non-directory' }
+        if ($dir.FullName -match '(^|[\\/])\.ai-output([\\/]|$)') {
+            $omitted.Add([pscustomobject]@{Path=$dir.FullName; Reason='Output'})
+            return
+        }
         if ($seen[$dir.FullName]) { return }
         $seen[$dir.FullName] = $true
         if (!$linked -and ($dir.FullName -eq $repo -or (Test-BookCopy $dir.FullName) -or
@@ -201,16 +242,33 @@ function Find-Project($path,[switch]$Explicit) {
             $omitted.Add([pscustomobject]@{Path=$dir.FullName; Reason='PlaybookCopy'})
             return
         }
-        try { Get-Report $dir.FullName $linked } catch { $issues.Add("$path : $_") }
+        try {
+            $report = Get-Report $dir.FullName $linked $ParentEntry
+            if ($report) {
+                $report
+                if ($report.EntryOrigin -eq 'Local') {
+                    $ParentEntry = @{Path=$report.EntryPath; CanInherit=$report.CanInherit}
+                }
+            } elseif ($omitted.Count -and $omitted[$omitted.Count-1].Path -eq $dir.FullName) { return }
+        } catch {
+            Add-ScanFailure $path $_
+            $ParentEntry = @{Path=(Join-Path $path 'AGENTS.md'); CanInherit=$false}
+        }
         if ($linked) { return }
         foreach ($child in Get-ChildItem -LiteralPath $dir.FullName -Directory -Force) {
+            if ($child.Name -in '.ai-output','backup','backups','output','outputs','備份','輸出' -and $child.FullName -notin $ProjectRoot) {
+                $reason = if ($child.Name -in 'backup','backups','備份') { 'Backup' } else { 'Output' }
+                $omitted.Add([pscustomobject]@{Path=$child.FullName; Reason=$reason})
+                continue
+            }
             if (Test-KnownSkillAlias $child) {
                 $omitted.Add([pscustomobject]@{Path=$child.FullName; Reason='InternalSkillJunction'})
                 continue
             }
-            if ($child.Name -notin @('.git','.agents','.ai-rules','.ai-rules.sync','.ai-output','node_modules','.venv')) { Find-Project $child.FullName }
+            if ($child.FullName -in $ProjectRoot) { continue }
+            if ($child.Name -notin @('.git','.agents','.ai-rules','.ai-rules.sync','node_modules','.venv')) { Find-Project $child.FullName -ParentEntry $ParentEntry }
         }
-    } catch { $issues.Add("$path : $_") }
+    } catch { Add-ScanFailure $path $_ }
 }
 $reports = @(foreach ($path in $ProjectRoot) { Find-Project $path -Explicit:(!$limited) })
 $reports
@@ -225,6 +283,11 @@ if ($Summary) {
     $incomplete = $ScopeConflict.Count -or $limited -or $issues.Count -or !$reports.Count
     [pscustomobject]@{
         VersionStatus=$VersionStatus
+        ScanFailures=$scanFailures.ToArray()
+        FindingCounts=@(@(
+            foreach ($item in $reports) { $item.Findings }
+            foreach ($failure in $scanFailures) { $failure.Category }
+        ) | Group-Object | Select-Object Name,Count)
         ScanCoverage=if ($incomplete) { 'Partial' } else { 'Complete' }
         DeploymentStatus=if ($baseline.Status -ne 'Match' -or $incomplete -or $review -or $VersionStatus -ne 'Current') { 'Review' } elseif ($differences) { 'Different' } else { 'Expected' }
         ProgressTemplate=$baseline

@@ -59,7 +59,15 @@ Check Playbook = 檢查 Playbook、Check weekly report format = 檢查週報格�
 
 對照專案明定的格式與例外。缺少、外部或無法安全讀取者標待確認，提供明確主檔路徑後依[唯讀檢查說明](../docs/Installation.md#進度表唯讀檢查)處理。不得在更新時建立、覆寫、修復或另存使用者的 Excel。
 
-先看各工作簿的 Sheets、SkippedSheets 和 ProgressSheets 統計。核對 ApprovedCustom 的專案核准來源，不用共用預設值覆蓋已核准的例外。部分工作表未辨識、超限、鎖定或無權限時，保留其他表的差異，逐檔列原因與下一步。同步目錄自動掃描維持入口限定，單檔明確指定也須確認已釘選、無召回風險，無法核實則不讀取。
+先看各工作簿的 Sheets、SkippedSheets 和 ProgressSheets 統計。核對 ApprovedCustom 的專案核准來源，不用共用預設值覆蓋已核准的例外。部分工作表未辨識、超限、鎖定或無權限時，保留其他表的差異，逐檔列原因與下一步。同步目錄不遞迴。入口 AGENTS.md 只有一個明確主檔宣告（例如 `<!-- playbook-progress: main.xlsx -->`）時，自動接續唯讀驗證該相對路徑。須已釘選、無召回風險且通過路徑檢查。一般連結及多個候選不自動開啟。
+Do not recurse into synced folders. Automatically audit only a unique explicit AGENTS.md declaration such as `<!-- playbook-progress: main.xlsx -->` using a pinned, safe relative path without recall risk. Never open ordinary links or ambiguous candidates automatically.
+
+- 在指定根目錄內辨識 `Use the global shared Playbook templates/AGENTS.md.` 及標準共用入口。無本層入口時追溯最近上層，遇自訂或鎖版規則保留待查。以 EntryOrigin 和 EntryPath 核對來源。
+- Within each configured root, recognize `Use the global shared Playbook templates/AGENTS.md.` and standard shared entries. Without a local entry, inspect the nearest ancestor. Keep custom or pinned parents pending. Check EntryOrigin and EntryPath.
+- 入口首行 `<!-- playbook-status: moved -->` 或 `<!-- playbook-status: closed -->` 代表已搬移或結案。遞迴略過 backup、backups、備份、output、outputs、輸出及 .ai-output。查 IgnoredItems，禁止從路徑消失推定已搬移。
+- A leading `<!-- playbook-status: moved -->` or `<!-- playbook-status: closed -->` marks moved or closed projects. Skip backup, backups, 備份, output, outputs, 輸出 and .ai-output during discovery. Inspect IgnoredItems. Never infer relocation from a missing path.
+- 查 Findings、FindingCounts 及 ScanFailures。RuleMismatch 核對規則，ToolUnresolved 查判讀原因，FileUnavailable 查檔案可用性，ScopeLimited 確認範圍。保留原始 Review 與逐檔原因。
+- Inspect Findings, FindingCounts and ScanFailures. Check rules for RuleMismatch, parsing details for ToolUnresolved, access for FileUnavailable and scope for ScopeLimited. Retain Review and per-file reasons.
 
 ## 專案授權承接與全域保護
 

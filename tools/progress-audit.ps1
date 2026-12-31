@@ -303,7 +303,7 @@ function Get-TrackerAccess($Item,[string]$Kind,[bool]$Explicit) {
     return 'Allowed'
 }
 
-function Get-TrackerAudit([string]$Root,[string]$Relative,[switch]$Explicit,$Profiles) {
+function Get-TrackerAudit([string]$Root,[string]$Relative,[switch]$Explicit,$Profiles,[switch]$RequirePinned) {
     $report = [ordered]@{File=$Relative; Status='Review'; Reason='UnsafePath'; Sheets=@(); SkippedSheets=@()
         ExpectedSheets=0; CheckedSheets=0; SkippedCount=0; PendingSheets=0; DifferentSheets=0; ApprovedSheets=0}
     try {
@@ -314,6 +314,7 @@ function Get-TrackerAudit([string]$Root,[string]$Relative,[switch]$Explicit,$Pro
         $kind = Get-BookPathKind $full
         if ($kind -eq 'Blocked') { return [pscustomobject]$report }
         $fileInfo = Get-Item -LiteralPath $full -Force -ErrorAction Stop
+        if ($RequirePinned) { $kind = 'Synced' }
         $access = Get-TrackerAccess $fileInfo $kind $Explicit.IsPresent
         if ($access -ne 'Allowed') { $report.Reason = $access; return [pscustomobject]$report }
         if ($fileInfo.PSIsContainer) { return [pscustomobject]$report }
@@ -356,11 +357,14 @@ function Get-DeclaredTrackers([string]$Root,[string]$Text,[bool]$EntryOnly) {
             $files += $item.File
         } catch { [pscustomobject]@{File='';Status='Review';Reason='InvalidProfile';Sheets=@()} }
     }
+    $primary = @([regex]::Matches($Text,'(?im)^[ \t]*<!--[ \t]*playbook-progress:[ \t]*([^\r\n]+?)[ \t]*-->[ \t]*\r?$') | ForEach-Object { $_.Groups[1].Value.Trim().Replace('\','/') } | Sort-Object -Unique)
     foreach ($file in $files | ForEach-Object { $_.Replace('\','/') } | Sort-Object -Unique) {
-        if ($EntryOnly) { [pscustomobject]@{File=$file;Status='Review';Reason='SyncedEntryOnly';Sheets=@()} }
+        if ($EntryOnly -and ($primary.Count -ne 1 -or $file -ne $primary[0])) {
+            [pscustomobject]@{File=$file;Status='Review';Reason='SyncedEntryOnly';Sheets=@()}
+        }
         else {
             $policy = @($profiles | Where-Object { $_.File.Replace('\','/') -eq $file })
-            Get-TrackerAudit $Root $file -Profiles $policy
+            Get-TrackerAudit $Root $file -Profiles $policy -Explicit:$EntryOnly -RequirePinned:$EntryOnly
         }
     }
 }

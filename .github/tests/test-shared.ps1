@@ -511,3 +511,56 @@ $unsafe = @(& $scan -ProjectRoot $cases -Summary)
 if ($unsafe[-1].Skipped -ne 1 -or $unsafe[-1].ScanCoverage -ne 'Partial') { throw 'Cross-project alias ignored' }
 
 & "$PSScriptRoot/../../tests/monthly-release-check.ps1"
+
+# Project discovery and cloud policy tests use isolated runner fixtures only.
+& {
+    $fixtureRoot = Join-Path $env:RUNNER_TEMP ([guid]::NewGuid().ToString())
+    foreach ($sub in 'parent/group/app/.git','parent/custom/sub/.git','backup/b/.git','output/o/.git','closed/.git','moved/.git','plain/.git','bad','missing') {
+        [void][IO.Directory]::CreateDirectory("$fixtureRoot/$sub")
+    }
+    [IO.File]::WriteAllText("$fixtureRoot/parent/AGENTS.md",'Use the global shared Playbook templates/AGENTS.md.')
+    [IO.File]::WriteAllText("$fixtureRoot/parent/custom/AGENTS.md",'Use a project-specific source')
+    foreach ($state in 'closed','moved') {
+        [IO.File]::WriteAllText("$fixtureRoot/$state/AGENTS.md","<!-- playbook-status: $state -->")
+    }
+    [IO.File]::WriteAllText("$fixtureRoot/bad/AGENTS.md",'<!-- playbook-progress: bad.xlsx -->')
+    [IO.File]::WriteAllText("$fixtureRoot/bad/bad.xlsx",'invalid')
+    [IO.File]::WriteAllText("$fixtureRoot/missing/AGENTS.md",'<!-- playbook-progress: missing.xlsx -->')
+    $rows = @(& $scan -ProjectRoot $fixtureRoot -Summary -SharedActive -VersionStatus Current)
+    foreach ($reason in 'Closed','Moved','Backup','Output') {
+        if ($reason -notin $rows[-1].IgnoredItems.Reason) { throw "Missing exclusion $reason" }
+    }
+    if ($rows[-1].Projects -ne 7 -or $rows[-1].Skipped -or
+        !($rows | Where-Object { $_.EntryFormat -eq 'LegacyEnglish' -and $_.Weekly -eq 'Baseline' }) -or
+        !($rows | Where-Object { $_.EntryOrigin -eq 'Inherited' -and $_.CentralEntry -and $_.Project.EndsWith('app') }) -or
+        !($rows | Where-Object { $_.Mode -eq 'ParentReview' -and $_.NeedsReview }) -or
+        !($rows | Where-Object { $_.Project -like '*plain' -and $_.EntryOrigin -eq 'Global' }) -or
+        'FileUnavailable' -notin $rows[-1].FindingCounts.Name -or 'ToolUnresolved' -notin $rows[-1].FindingCounts.Name) {
+        throw "Discovery classification: $($rows | ConvertTo-Json -Depth 5)"
+    }
+    $absent = @(& $scan -ProjectRoot "$fixtureRoot/plain","$fixtureRoot/unknown" -Summary -VersionStatus Current)
+    if ($absent[0].EntryOrigin -ne 'Missing' -or 'RuleMismatch' -notin $absent[0].Findings -or
+        $absent[-1].ScanFailures[0].Category -ne 'FileUnavailable') { throw 'Missing vs inaccessible' }
+
+    . "$checkout/tools/playbook-io.ps1"
+    . "$checkout/tools/progress-audit.ps1"
+    $main = '<!-- playbook-progress: main.xlsx -->'
+    $filePath = "$fixtureRoot/main.xlsx"
+    Copy-Item "$checkout/templates/project-progress.xlsx" $filePath
+    $beforeHash = (Get-FileHash $filePath).Hash
+    $denied = @(Get-DeclaredTrackers $fixtureRoot $main $true)
+    if ($denied[0].Reason -ne 'NotPinned') { throw 'Unpinned workbook read' }
+    $ambiguous = @(Get-DeclaredTrackers $fixtureRoot "$main`n<!-- playbook-progress: other.xlsx -->" $true)
+    if ($ambiguous.Count -ne 2 -or @($ambiguous | Where-Object Reason -ne 'SyncedEntryOnly').Count) { throw 'Ambiguous workbook selection' }
+    # Emulate only the pinned metadata bit. Keep the real path, access checks and workbook reader.
+    function Get-Item($LiteralPath,[switch]$Force,$ErrorAction) {
+        $node = Microsoft.PowerShell.Management\Get-Item -LiteralPath $LiteralPath -Force -ErrorAction Stop
+        if ($node.FullName -eq [IO.Path]::GetFullPath($filePath)) {
+            return [pscustomobject]@{FullName=$node.FullName; Attributes=0x80000; Length=$node.Length; PSIsContainer=$false; LinkType=$null}
+        }
+        $node
+    }
+    $picked = @(Get-DeclaredTrackers $fixtureRoot "$main`n[Project Tracker](extra.xlsx)" $true)
+    if ($picked.Count -ne 2 -or $picked[0].Reason -ne 'SyncedEntryOnly' -or $picked[1].Status -ne 'Match' -or
+        (Get-FileHash $filePath).Hash -ne $beforeHash) { throw "Pinned audit: $($picked | ConvertTo-Json -Depth 4)" }
+}
