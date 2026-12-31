@@ -103,6 +103,7 @@
     - **tools/** — 安裝、同步與相容工具
 
         - [apply-preset.ps1](../tools/apply-preset.ps1)
+        - [measure_context.py](../tools/measure_context.py)
         - [check_manual.py](../tools/check_manual.py)
         - [check-progress.ps1](../tools/check-progress.ps1)
         - [progress-audit.ps1](../tools/progress-audit.ps1)

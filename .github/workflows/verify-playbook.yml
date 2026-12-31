@@ -2,7 +2,7 @@ name: Verify Playbook workflows
 
 on:
   push:
-    branches: [feat/shared-playbook-deployment, fix/shared-playbook-sync-path-compatibility, feat/project-progress-excel-status-standard]
+    branches: [docs/reduce-runtime-context, feat/shared-playbook-deployment, fix/shared-playbook-sync-path-compatibility, feat/project-progress-excel-status-standard]
   pull_request:
     branches: [main]
 
@@ -10,6 +10,15 @@ permissions:
   contents: read
 
 jobs:
+  context:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 -m pip install --only-binary=:all: tiktoken==0.12.0
+      - run: python3 tools/measure_context.py
   release-and-flow:
     runs-on: ubuntu-latest
     steps:

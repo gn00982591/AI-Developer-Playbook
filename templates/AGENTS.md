@@ -33,6 +33,24 @@ Playbook 根目錄為 `.agents/AI-Developer-Playbook/`，`presets/`、`agents/` 
 Read project AGENTS.md first. For this Preset / Stage, prefer the designated Snapshot and load missing Playbook rules as needed.
 ```
 
+## 共用範本任務索引 / Shared template index
+
+只有共用範本可選讀。必讀檔首至本節及 update-playbook 全段。專案入口完整讀取。合併適用項與相依規則，不明讀全文。
+Shared template only. Read through this index and all of update-playbook. Read project instructions fully. Combine applicable sections and dependencies. If unclear read all.
+
+- 需求至審查 / Requirements through review → main-specs
+- 改碼或審查 / Code changes or review → security-workflow, code-comments
+- 規格或紀錄 / Specs or records → document-maintenance
+- 進度或控版 / Progress or tracking → document-maintenance, project-progress, weekly-report
+- 建立、接續、整理 / Setup, resume, organize → project-setup + 進度 / progress
+- 週報 / Weekly → weekly-report
+- 會議 / Minutes → meeting-minutes
+- 資料存取 / Data access → Data Access References
+- 產檔或清理 / Output or cleanup → 工作暫存位置、暫存清理與工具保護
+- Preset → Recommended Playbook Preset, Preset Materialization
+- 驗收 / Verification → Validation Notes
+- 建檔 / Project configuration → 全文 / full file
+
 <!-- ai-developer-playbook:security-workflow -->
 ## 開發資安流程
 
@@ -162,19 +180,6 @@ Agent 執行暫存、下載、轉檔、測試產物、快取或空資料夾清�
 ## Preset Materialization
 
 日常 Runtime 直接從專案內的 Playbook 按需讀取 Preset / Stage 規則。只有使用 Snapshot 相容模式時，才將 Preset 所列的 `agents/*.md` 與共用資安目錄同步到本 Project 的 `.ai-rules/`。
-
-例如 Bug Fix：
-
-```text
-.ai-rules/
-├─ core.md
-├─ data-access.md
-├─ explore.md
-├─ apply.md
-├─ frontend.md
-├─ testing.md
-└─ token-saving.md
-```
 
 Snapshot 需要更新時才同步 `.ai-rules/`；同一任務切換 Stage 不重建規則，`AGENTS.md` 保持不變。
 
