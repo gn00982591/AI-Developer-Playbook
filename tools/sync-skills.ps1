@@ -9,7 +9,7 @@ $expected = @{}
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/playbook-io.ps1"
 $catalog = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText("$PSScriptRoot/skill-commands.json"))
-$names = 'pb-progress','pb-resume','pb-pending','pb-test','pb-finish','pb-weekly','pb-issue','pb-update'
+$names = 'pb-progress','pb-resume','pb-new','pb-resume-all','pb-pending','pb-test','pb-finish','pb-weekly','pb-issue','pb-update'
 if ($catalog.Count -ne $names.Count -or (Compare-Object $names @($catalog.name) -CaseSensitive)) { throw 'Unexpected skill catalog' }
 
 function Get-SkillDigest([string]$Text) {

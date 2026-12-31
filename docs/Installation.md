@@ -9,6 +9,8 @@ Windows shared installation and “Update Playbook” sync these explicit-only s
 | `$pb-update` | `/pb-update` | 更新 Playbook / Update Playbook |
 | `$pb-progress` | `/pb-progress` | 更新進度 / Update progress |
 | `$pb-resume` | `/pb-resume` | 接續專案 / Resume project |
+| `$pb-new` | `/pb-new` | 建立維運、開發、新需求或子專案與任務清單 / Start a maintenance, development, requirement or subsystem project with tasks |
+| `$pb-resume-all` | `/pb-resume-all` | 依序完成所有已授權任務，略過受阻項並彙報 / Complete all authorized tasks without per-task prompts and report blockers |
 | `$pb-pending` | `/pb-pending` | 待確認事項 / List pending decisions |
 | `$pb-test` | `/pb-test` | 手動驗證清單 / Manual test checklist |
 | `$pb-finish` | `/pb-finish` | 手動驗證完成，執行 sync → archive → commit / Manual verification passed. Run sync → archive → commit |

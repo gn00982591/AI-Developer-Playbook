@@ -67,5 +67,21 @@
     "en": "Read the applicable agents/update-playbook.md first and follow Update Playbook. Default to the latest stable shared release. Preserve pins and custom rules. Check projects read-only. Report versions before and after, verification results and pending items separately.",
     "legacyMd": null,
     "legacyUi": null
+  },
+  {
+    "name": "pb-new",
+    "title": "建立專案 / Start project",
+    "zh": "掃描限共用 project-roots.json。辨識維運、開發、新需求或系統子專案。核對既有進度與規格，按名稱、母系統及需求編號比對。已有同案就補缺，不重建或覆寫。子專案沿用母系統規則並雙向連結，保留獨立範圍。依 agents/propose.md、agents/project-progress.md 及專案慣例在已確認位置建立專案紀錄與任務清單。無格式時使用 README.md 與 tasks.md。寫明目標、範圍、驗收條件，為任務列出穩定 ID、相依項、狀態與驗證方法。未知資訊標待確認。回讀確認連結、ID 唯一及驗收涵蓋，回報路徑和首項可做工作。只要求建案時止於規劃。",
+    "en": "Limit discovery to shared project-roots.json. Identify maintenance, development, a new requirement or a subsystem project. Match progress and specs by name, parent and request ID. Fill gaps in existing work without duplication or replacement. Inherit parent rules, link both ways and keep separate scope. Follow agents/propose.md, agents/project-progress.md and project conventions to create records and tasks at the confirmed location. Default to README.md and tasks.md. Record goals, scope, acceptance criteria, stable task IDs, dependencies, status and checks. Mark unknowns. Reopen to verify links, unique IDs and acceptance coverage. Report paths and first actionable task. Stop after planning for setup-only requests.",
+    "legacyMd": "F77F2EB873352D6685ACED829830F2CA5701461CABD2C393160FD11D5D068446",
+    "legacyUi": "4B09B64658841965905F476DFE327590806D2F8AAAFB19E7B9D07A75D4BE2520"
+  },
+  {
+    "name": "pb-resume-all",
+    "title": "續做全部任務 / Resume all tasks",
+    "zh": "掃描限共用 project-roots.json。核對指定範圍的 tasks、規格、進度和工作區變更，依證據去重，保留他人修改。列出本次已授權的未完成項，排除已驗證完成、取消及延期項。清單空白即回報，不新增範圍。依相依順序及優先度，按適用的 agents/apply.md 和 agents/testing.md 連續執行、驗證並記錄結果，不逐項確認。失敗時在範圍內修正重驗。遇缺資料、需另授權或相依循環，只暫停受影響項，繼續獨立工作，每輪重查解阻項，直到完成或無可執行項。清單本身不授權發布、推送或破壞性操作。執行整體驗證，依 agents/project-progress.md 回讀核對狀態，未驗證不勾完成。一次彙報各項 ID、結果、證據及剩餘阻礙所需的負責人與具體動作。",
+    "en": "Limit discovery to shared project-roots.json. Reconcile tasks, specs, progress and working changes in scope. Deduplicate using evidence and preserve others’ edits. Identify authorized unfinished tasks, excluding verified completions, cancellations and deferrals. Report an empty list without expanding scope. Follow applicable agents/apply.md and agents/testing.md. Execute, verify and record tasks by dependency then priority without per-item confirmation. Fix and retest within scope. Isolate missing inputs, approval gates and cycles. Continue independent work and revisit unblocked tasks each pass until complete or none actionable. A task list alone never authorizes deployment, push or destructive actions. Run integrated checks and reread status per agents/project-progress.md. Leave unverified work open. Report IDs, outcomes, evidence and specific remaining actions with owners together.",
+    "legacyMd": "468A2EF4A230851095464225EDE7420EDCE649A7627A7E2ADF765A427AE31FE4",
+    "legacyUi": "6EFFB118DAE640E61F3EDD66B1B36426CB33BD7DA21FB2E739A4C828115146A8"
   }
 ]
