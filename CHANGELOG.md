@@ -4,6 +4,16 @@
 
 每次推送或合併至 `main`，GitHub Actions 會自動編版、公開發布，並將該版說明記錄於此。[GitHub Releases](https://github.com/gn00982591/AI-Developer-Playbook/releases)
 
+## v1.2 - 2026-12-31
+
+## What's Changed
+* 完善 pb-update 技能與專案驗收 / Verify shared skills, project scope and synced trackers by @gn00982591 in https://github.com/gn00982591/AI-Developer-Playbook/pull/52
+
+
+**Full Changelog**: https://github.com/gn00982591/AI-Developer-Playbook/compare/v1.1...v1.2
+
+[GitHub Release](https://github.com/gn00982591/AI-Developer-Playbook/releases/tag/v1.2)
+
 ## v1.1 - 2026-12-31
 
 ## What's Changed
