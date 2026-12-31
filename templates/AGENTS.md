@@ -1,22 +1,15 @@
 # AGENTS.md Template
 
-本模板用於每個實際專案的專屬規則。中央通用規則由 `AI-Developer-Playbook` 管理；此檔只保存該 Project 的差異。
+本檔記錄專案差異。
 
 ## Playbook Location
 
-- Playbook 根目錄：`.agents/AI-Developer-Playbook/`。
-- 本文件的 `presets/`、`agents/` 路徑相對於上述 Playbook 根目錄。
-- Playbook 保持獨立控版；只按任務讀取所需規則。
+Playbook 根目錄為 `.agents/AI-Developer-Playbook/`，`presets/`、`agents/` 相對於此。
 
 ## Runtime Rule Loading
 
-開始任何任務前：
-
-1. 先讀取本 Project 根目錄的 `AGENTS.md`。
-2. 若存在 `.ai-rules/`，再讀取其中所有本次任務需要的 Markdown 規則檔。
-3. 未使用 Snapshot 時，依本次 Preset / Stage 從 `.agents/AI-Developer-Playbook/` 讀取對應規則；使用 Snapshot 時，優先沿用其中所需規則。
-4. 不要因為引用 Playbook，就重新讀取整個 `AI-Developer-Playbook` Repository。
-5. 只有本次需要的規則尚未載入時，才從 Playbook 補讀對應模組。
+每次任務先讀專案根目錄 `AGENTS.md`，再讀 `.ai-rules/` 內所有適用的 Markdown 規則。依 Preset / Stage 優先用指定 Snapshot，僅從指定版 Playbook 補讀缺少的必要模組，勿掃全庫。
+同一任務中，來源、版本及內容確認未變且全文仍在上下文時沿用。切換 Stage 只補讀新增或變更的規則。內容缺漏或不確定時重讀相關原文。工具先回傳命中行與路徑，按需展開，保留必要驗證證據。
 
 建立或修改 Git 提交訊息、PR 標題或 squash 訊息前，所有 Preset 與 Stage 均依上述版本及 Snapshot 規則載入 `agents/git.md`，套用共用英文訊息格式及專案 scope。對話語言維持原設定。
 
@@ -34,8 +27,8 @@
 建議啟動指令：
 
 ```text
-請先讀取專案根目錄 AGENTS.md，再依本次 Preset / Stage 讀取 .agents/AI-Developer-Playbook/ 的對應規則。
-若使用 Snapshot，優先讀取 .ai-rules/ 中本次所需規則，不要重新掃描整份 Playbook。
+先讀專案 AGENTS.md，依 Preset / Stage 優先用指定 Snapshot，按需補讀 Playbook。
+Read project AGENTS.md first. For this Preset / Stage, prefer the designated Snapshot and load missing Playbook rules as needed.
 ```
 
 <!-- ai-developer-playbook:security-workflow -->
