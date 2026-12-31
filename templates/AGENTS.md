@@ -1,42 +1,17 @@
 # AGENTS.md Template
 
-本模板用於每個實際專案的專屬規則。中央通用規則由 `AI-Developer-Playbook` 管理；此檔只保存該 Project 的差異。
-
 ## Playbook Location
 
-- Playbook 根目錄：`.agents/AI-Developer-Playbook/`。
-- 本文件的 `presets/`、`agents/` 路徑相對於上述 Playbook 根目錄。
-- Playbook 保持獨立控版；只按任務讀取所需規則。
+`presets/`、`agents/`、`docs/` 相對於 `.agents/AI-Developer-Playbook/`。
 
 ## Runtime Rule Loading
 
-開始任何任務前：
+完整讀專案 `AGENTS.md`。僅共用範本依 `docs/Token_Saving.md` 檔首任務索引選讀，必讀本段及 update-playbook。索引缺漏、範圍不明、指定必讀或全面審查時讀全文。
 
-1. 先讀取本 Project 根目錄的 `AGENTS.md`。
-2. 若存在 `.ai-rules/`，再讀取其中所有本次任務需要的 Markdown 規則檔。
-3. 未使用 Snapshot 時，依本次 Preset / Stage 從 `.agents/AI-Developer-Playbook/` 讀取對應規則；使用 Snapshot 時，優先沿用其中所需規則。
-4. 不要因為引用 Playbook，就重新讀取整個 `AI-Developer-Playbook` Repository。
-5. 只有本次需要的規則尚未載入時，才從 Playbook 補讀對應模組。
+依使用者指示、專案 AGENTS.md、專案 `.ai-rules/`、Playbook 預設的順序選規則。讀完適用的 Markdown，按 Preset / Stage 優先用指定 Snapshot，缺項才補指定版模組。不得越過全域安全底線。隔離測試或例行發布須記錄核准依據、環境、範圍、有效條件與失效處理。不繼承未指定例外，不填密碼或完整連線字串。
 
-建立或修改 Git 提交訊息、PR 標題或 squash 訊息前，所有 Preset 與 Stage 均依上述版本及 Snapshot 規則載入 `agents/git.md`，套用共用英文訊息格式及專案 scope。對話語言維持原設定。
-
-規則優先順序：
-
-```text
-1. 使用者本次明確指示
-2. Project AGENTS.md
-3. Project .ai-rules/
-4. Playbook 通用預設
-```
-
-優先順序用於選取適用規則。不得以覆寫、路徑或版本差異越過全域安全底線。專案若核准隔離測試或例行發布，記錄核准依據、環境識別、允許範圍、有效條件與失效處理。不填入密碼或完整連線字串。未指定不繼承其他專案例外。
-
-建議啟動指令：
-
-```text
-請先讀取專案根目錄 AGENTS.md，再依本次 Preset / Stage 讀取 .agents/AI-Developer-Playbook/ 的對應規則。
-若使用 Snapshot，優先讀取 .ai-rules/ 中本次所需規則，不要重新掃描整份 Playbook。
-```
+同任務只重用來源、版本與內容未變且仍可核實的原文。切換階段補讀缺漏與異動。長文件先定位標題（排除程式碼），讀到下一同級或更高標題前，含共通條件、相依與驗收。工具先列命中位置及證據，按需展開。
+建立或修改提交訊息、PR 標題或 squash 訊息前一律依上述來源載入 `agents/git.md`，採共用英文格式與專案 scope，對話語言不變。
 
 <!-- ai-developer-playbook:security-workflow -->
 ## 開發資安流程
@@ -167,19 +142,6 @@ Agent 執行暫存、下載、轉檔、測試產物、快取或空資料夾清�
 ## Preset Materialization
 
 日常 Runtime 直接從專案內的 Playbook 按需讀取 Preset / Stage 規則。只有使用 Snapshot 相容模式時，才將 Preset 所列的 `agents/*.md` 與共用資安目錄同步到本 Project 的 `.ai-rules/`。
-
-例如 Bug Fix：
-
-```text
-.ai-rules/
-├─ core.md
-├─ data-access.md
-├─ explore.md
-├─ apply.md
-├─ frontend.md
-├─ testing.md
-└─ token-saving.md
-```
 
 Snapshot 需要更新時才同步 `.ai-rules/`；同一任務切換 Stage 不重建規則，`AGENTS.md` 保持不變。
 

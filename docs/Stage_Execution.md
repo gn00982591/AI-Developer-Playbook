@@ -4,27 +4,11 @@
 
 ## 目的
 
-日常任務中，不應為了從 Explore 切到 Apply、從 System Design 切到 Diagram，反覆執行 PowerShell 重新安裝或替換規則。
-
-主任務開始後，應在同一 Context 中直接呼叫所需 Stage / Skill。
+同一任務在原 Context 直接呼叫 Stage / Skill，無須反覆安裝或替換規則。多階段接續查 Flow Continuity，選規則查 Rule Module 對應。涉及資料存取須先讀末節共用前置檢查。
 
 ## 基本模型
 
-```text
-Preset
-→ 決定主任務與預設流程
-
-Stage / Skill
-→ 直接執行某個階段
-
-Rule Module
-→ 提供該 Stage 的規則
-
-Profile / Modifier
-→ 調整本次輸出
-```
-
-PowerShell 只保留給第一次導入、同步、測試或舊 Snapshot 模式。
+Preset 決定主任務與預設流程，Rule Module 提供階段規則，Profile / Modifier 調整輸出。PowerShell 僅用於首次導入、同步、測試或舊 Snapshot 模式。
 
 ## 直接呼叫方式
 

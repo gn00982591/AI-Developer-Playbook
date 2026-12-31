@@ -1,5 +1,7 @@
 ## 維護指令語言 / Maintenance language
 
+> **查閱導引**　先辨識維護指令並核對文末授權保護。唯讀檢查查「維護指令 v2」「執行與判讀」及適用的差異與舊版條件。更新須讀完整更新流程，含技能同步、復原與驗收。
+
 回覆、進度與產出支援繁體中文（zh-TW）和 English（en）。依使用者明示的語言及範圍，其次依專案指定語言，否則跟隨本次請求的主要語言。混用不明時沿用對話語言，仍不明用繁體中文。保留指定格式、指令、路徑、識別字和原始錯誤。切換語言不修改設定或授權。
 Use Traditional Chinese or English as requested. “Reply in English” and「請用繁體中文」switch the conversation until changed unless limited to one response or deliverable. Translate explanations, keeping literal commands and evidence intact.
 英文維護請求不分大小寫，等同以下中文指令。詢問用法或引用指令只說明，不執行。兩種 Check 均唯讀。

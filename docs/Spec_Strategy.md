@@ -1,5 +1,7 @@
 # Spec Engine Strategy
 
+> **查閱導引**　選引擎查第 1、2、8 節，查產物位置看第 3、7 節，圖與資料異動看第 4 節，評估缺口看第 5、6、9 節。
+
 本文件定義 AI Developer Playbook 與 Spec Kit、OpenSpec、Lightweight Flow 的責任邊界。
 
 ## 1. 核心定位

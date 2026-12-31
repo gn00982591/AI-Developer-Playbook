@@ -1,4 +1,6 @@
 # Installation
+
+> **AI 查閱導引**　共用安裝查「共用技能」與「Windows 共用安裝」，遷移、掃描、續跑及修復見其子節。專案獨立安裝查第 1、2 節，專案設定及驗證查第 4–7 節，OpenSpec 查第 3 節。Excel 檢查直接查「進度表唯讀檢查」。
 ## 共用技能 / Shared skills
 
 Windows 共用安裝與「更新 Playbook」會從 [skill-commands.json](../tools/skill-commands.json) 同步下列指令。僅手動呼叫，檢查與預演不寫入。重開對話後可用唯讀的 `$pb-pending` 或 `/pb-pending` 檢查待決事項。

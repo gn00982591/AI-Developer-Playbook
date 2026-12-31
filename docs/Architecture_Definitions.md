@@ -4,31 +4,7 @@
 
 ## 核心原則
 
-日常執行不應靠 PowerShell 在不同 Preset 間反覆切換規則。Preset 負責描述「主任務」，Stage / Skill 負責可直接呼叫的「階段能力」，Rule Module 提供各能力所需規則。
-
-```text
-使用者需求
-   │
-   ├─ Preset（可選）
-   │   └─ 主任務與預設流程
-   │
-   ├─ Stage / Skill
-   │   └─ 可直接呼叫的執行階段
-   │
-   ├─ Rule / Profile
-   │   └─ 執行方式與輸出策略
-   │
-   ├─ Modifier
-   │   └─ 本次附加條件
-   │
-   ├─ Registry / Data References
-   │   └─ 可重用資產與可信資料來源
-   │
-   └─ Output Management
-       └─ 產物存放位置
-```
-
-PowerShell 只屬於安裝、同步、相容性工具，不主導 Runtime Flow。
+先查定義總表，再依名稱定位專節。Preset 可選，Stage 可直接呼叫。PowerShell 用於安裝、同步與相容性處理，日常切換階段無須重裝規則。
 
 ## 定義總表
 

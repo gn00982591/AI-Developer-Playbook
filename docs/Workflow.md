@@ -1,5 +1,7 @@
 # Playbook 現行工作流程
 
+> **AI 查閱導引**　一般開發先查「圖中步驟的執行條件」與「開發資安檢查」，程式變更見 [Code_Change_Workflow.md](Code_Change_Workflow.md)。會議、規格、專案進度各有獨立流程。週報依需求查「週報流程」下的英文支援、比對、裁決或更正。交付後更正另查文末三節的舊版取代、通知與開檔處理。
+
 依[資料庫操作分流](security/SQL_Manual_Execution.md)確認授權、環境與副作用。
 
 本圖整理目前 Playbook 的日常執行流程。Preset 提供主任務與建議順序，也可以直接指定 Stage；依本次需求選擇入口，不必每次走完整流程。
